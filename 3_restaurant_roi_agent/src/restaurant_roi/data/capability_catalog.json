@@ -1,0 +1,234 @@
+{
+  "meta": {
+    "title": "云睿 MCP 核心能力目录与字段口径",
+    "source": "根据赛事提供的《云睿 MCP 十七项核心能力》介绍页整理，仅作能力目录/字段口径/示例数据参考，非官方接口文档。",
+    "total_capabilities": 17,
+    "is_sample": true
+  },
+  "definitions": {
+    "position_index": "位置指数（客流指数、人口指数、热力指数、车流指数）是相对指数，不是精确人数，也不是百分比；仅用于同源数据之间的相对比较。",
+    "tgi": "TGI = 区域占比 ÷ 城市占比；1 为城市基准，大于 1 表示该客群特征相对更集中。TGI 不是百分比。",
+    "poi_count": "POI 数量统计的是点位记录，可能包含商场分区，不等同于独立门店数量。",
+    "reachability": "可达圈按中心点与出行条件查询，返回可达面积（平方公里）与边界 WKT，不按月份统计。",
+    "monthly_day_avg": "月均天级指数：当月按所选日型（整月/工作日/周末/法定节假日）汇总每日指数后，除以对应天数。",
+    "heatmap": "网格热力指数用于比较空间高低，不是人数或占比；网格大小支持 100/500/1000 米，行政区仅支持 1000 米。",
+    "poi_scope": "点位数量/明细：商圈、自定义围栏、行政区品牌查询；行政区不支持类别查询；品牌查询的行政区仅支持城市或区县。",
+    "tgi_scope": "客群 TGI 开关为 true 时返回；区域占比 ÷ 所在城市占比。",
+    "profile_distribution": "客群属性分布为 0–1 占比，展示为百分比时保留两位小数。",
+    "data_freshness": "统计类能力可查询最近已开放的 12 个月；可达圈为实时/历史时段计算，不按月统计。"
+  },
+  "capabilities": [
+    {
+      "id": "resident_region_month",
+      "name": "常驻分析－行政区－月级",
+      "category": "常驻",
+      "space": "行政区",
+      "grain": "月级",
+      "description": "返回目标行政区在指定月份的居住/工作/常驻/活跃客群人口指数与属性分布。",
+      "key_inputs": ["ds(YYYYMM)", "adcode", "statsType(home/work/permanent/active)", "profile", "tgi"],
+      "returns": ["人口指数", "年龄/性别/职业/消费水平等分布", "可选客群TGI", "可选关联点位明细"],
+      "caliber_notes": ["position_index", "tgi", "profile_distribution"],
+      "example": "2026年9月某行政区居住人口指数 1,837,210（示例）"
+    },
+    {
+      "id": "resident_aoi_month",
+      "name": "常驻分析－商圈－月级",
+      "category": "常驻",
+      "space": "商圈",
+      "grain": "月级",
+      "description": "返回指定商圈（商场、园区等）在指定月份的客群人口指数与属性分布。",
+      "key_inputs": ["ds(YYYYMM)", "aoiId", "statsType", "profile", "tgi"],
+      "returns": ["人口指数", "属性分布", "可选客群TGI", "可选关联点位明细"],
+      "caliber_notes": ["position_index", "tgi", "profile_distribution"],
+      "example": "2026年9月杭州某商场居住人口指数 419（示例）"
+    },
+    {
+      "id": "traffic_region_day",
+      "name": "客流分析－行政区－月均天级",
+      "category": "客流",
+      "space": "行政区",
+      "grain": "月均天级",
+      "description": "按月份与日型查询行政区的月均天级到访客流指数与客群洞察。",
+      "key_inputs": ["ds(YYYYMM)", "adcode", "dayType(allday/weekday/weekend/holiday)", "profile"],
+      "returns": ["月均天级客流指数", "属性分布", "可选TGI"],
+      "caliber_notes": ["position_index", "monthly_day_avg"],
+      "example": "2026年9月某行政区周末月均天级人口指数 3,297,935（示例）"
+    },
+    {
+      "id": "traffic_aoi_day",
+      "name": "客流分析－商圈－月均天级",
+      "category": "客流",
+      "space": "商圈",
+      "grain": "月均天级",
+      "description": "按月份与日型查询商圈（商场、园区等）的月均天级到访客流指数。",
+      "key_inputs": ["ds(YYYYMM)", "aoiId", "dayType", "profile"],
+      "returns": ["月均天级客流指数", "属性分布", "可选TGI"],
+      "caliber_notes": ["position_index", "monthly_day_avg"],
+      "example": "2026年9月杭州某商场周末月均天级人口指数 130,159（示例）"
+    },
+    {
+      "id": "traffic_region_hour",
+      "name": "客流分析－行政区－月均小时级",
+      "category": "客流",
+      "space": "行政区",
+      "grain": "月均小时级",
+      "description": "按月份、日型与指定小时查询行政区的月均小时级客流指数。",
+      "key_inputs": ["ds(YYYYMM)", "adcode", "dayType", "hours(0-23)"],
+      "returns": ["分时客流指数", "属性分布"],
+      "caliber_notes": ["position_index"],
+      "example": "某行政区周末 17/18/19 点指数 1,177,738 / 1,165,566 / 1,116,451（示例）"
+    },
+    {
+      "id": "traffic_aoi_hour",
+      "name": "客流分析－商圈－月均小时级",
+      "category": "客流",
+      "space": "商圈",
+      "grain": "月均小时级",
+      "description": "按月份、日型与指定小时查询商圈的月均小时级客流指数。",
+      "key_inputs": ["ds(YYYYMM)", "aoiId", "dayType", "hours"],
+      "returns": ["分时客流指数", "属性分布"],
+      "caliber_notes": ["position_index"],
+      "example": "杭州某商场周末 17/18/19 点指数 24,951 / 25,223 / 23,069（示例）"
+    },
+    {
+      "id": "resident_fence_month",
+      "name": "常驻分析－自定义围栏－月级",
+      "category": "常驻",
+      "space": "自定义围栏",
+      "grain": "月级",
+      "description": "按圆形/多边形围栏查询指定月份的客群人口指数与属性分布。",
+      "key_inputs": ["ds(YYYYMM)", "type(circle/wkt)", "xy/typeInfo", "profile", "tgi"],
+      "returns": ["人口指数", "20项自定义围栏洞察维度", "可选TGI"],
+      "caliber_notes": ["position_index", "tgi"],
+      "example": "2026年9月某围栏居住人口指数 6,343（示例）"
+    },
+    {
+      "id": "traffic_fence_day",
+      "name": "客流分析－自定义围栏－月均天级",
+      "category": "客流",
+      "space": "自定义围栏",
+      "grain": "月均天级",
+      "description": "查询自定义围栏的周末/工作日月均天级客流指数与客群分布。",
+      "key_inputs": ["ds(YYYYMM)", "type", "typeInfo", "dayType", "profile"],
+      "returns": ["月均天级客流指数", "属性分布", "可选TGI"],
+      "caliber_notes": ["position_index", "monthly_day_avg"],
+      "example": "2026年9月某围栏周末月均天级指数 1,435,011（示例）"
+    },
+    {
+      "id": "traffic_fence_hour",
+      "name": "客流分析－自定义围栏－月均小时级",
+      "category": "客流",
+      "space": "自定义围栏",
+      "grain": "月均小时级",
+      "description": "查询自定义围栏指定小时的月均小时级客流指数。",
+      "key_inputs": ["ds(YYYYMM)", "type", "typeInfo", "dayType", "hours"],
+      "returns": ["分时客流指数"],
+      "caliber_notes": ["position_index"],
+      "example": "2026年9月某围栏周末 17/18/19 点 161,880 / 156,965 / 144,231（示例）"
+    },
+    {
+      "id": "vehicle_fence_day",
+      "name": "车流分析－自定义围栏－月均天级",
+      "category": "车流",
+      "space": "自定义围栏",
+      "grain": "月均天级",
+      "description": "查询自定义围栏的月均天级车流指数，用于道路周边交通研究。",
+      "key_inputs": ["ds(YYYYMM)", "type", "typeInfo", "dayType"],
+      "returns": ["车流指数"],
+      "caliber_notes": ["position_index"],
+      "example": "2026年9月杭州某商场周边 500 米周末车流指数 1,446,230（示例，不解释为精确车辆数）"
+    },
+    {
+      "id": "resident_heat_grid",
+      "name": "常驻热力－网格－月级",
+      "category": "热力",
+      "space": "网格",
+      "grain": "月级",
+      "description": "查询行政区/商圈/自定义围栏内 500 米网格的居住客群人口热力指数。",
+      "key_inputs": ["ds(YYYYMM)", "type", "typeInfo", "scale(100/500/1000)"],
+      "returns": ["网格热力指数", "网格空间范围"],
+      "caliber_notes": ["heatmap", "position_index"],
+      "example": "4 个网格热力指数 34.49 / 79.09 / 0.00 / 100.00（示例）"
+    },
+    {
+      "id": "traffic_heat_grid_day",
+      "name": "客流热力－网格－月均天级",
+      "category": "热力",
+      "space": "网格",
+      "grain": "月均天级",
+      "description": "按月份与日型查询 100/500/1000 米网格的月均天级客流热力指数。",
+      "key_inputs": ["ds(YYYYMM)", "type", "typeInfo", "locType", "scale"],
+      "returns": ["网格热力指数", "空间范围"],
+      "caliber_notes": ["heatmap", "position_index"],
+      "example": "500 米网格指数 24.32 / 100 / 0 / 36.25（示例）"
+    },
+    {
+      "id": "traffic_heat_grid_hour",
+      "name": "客流热力－网格－月均小时级",
+      "category": "热力",
+      "space": "网格",
+      "grain": "月均小时级",
+      "description": "按月份、日型与指定小时查询网格客流热力指数。",
+      "key_inputs": ["ds(YYYYMM)", "type", "typeInfo", "locType", "scale", "hours"],
+      "returns": ["分时网格热力指数", "空间范围"],
+      "caliber_notes": ["heatmap", "position_index"],
+      "example": "4 个网格 18 点热力指数 48.88 / 96.63 / 23.75 / 49.37（示例）"
+    },
+    {
+      "id": "poi_count_region",
+      "name": "点位数量－区域－月级",
+      "category": "点位",
+      "space": "区域",
+      "grain": "月级",
+      "description": "按月份、区域与行业分类/品牌代码查询点位数量。",
+      "key_inputs": ["ds(YYYYMM)", "type(circle/aoi/wkt/adcode)", "typeInfo", "brandOrCategory", "code(2-6位分类码/品牌码)"],
+      "returns": ["data.count 按查询代码返回数量"],
+      "caliber_notes": ["poi_count", "poi_scope"],
+      "example": "2026年9月杭州某商场 500 米内购物中心类别 14 条点位（示例，含商场分区）"
+    },
+    {
+      "id": "poi_detail_region",
+      "name": "点位明细－区域－月级",
+      "category": "点位",
+      "space": "区域",
+      "grain": "月级",
+      "description": "按月份、区域与分类/品牌代码返回点位明细（可选字段）。",
+      "key_inputs": ["ds(YYYYMM)", "type", "typeInfo", "brandOrCategory", "code", "fields"],
+      "returns": ["data.info 点位明细数组", "poi_id/poi_name/poi_addr/category_ids/category_names/brand_names/lng_lat"],
+      "caliber_notes": ["poi_count", "poi_scope"],
+      "example": "与同条件数量查询一致，返回 14 条点位明细（示例）"
+    },
+    {
+      "id": "reachability_walk",
+      "name": "步行可达圈",
+      "category": "可达圈",
+      "space": "中心点",
+      "grain": "按出行条件（不按月统计）",
+      "description": "以指定中心点和 1–30 分钟步行时长查询可达面积与边界。",
+      "key_inputs": ["xy(高德经度,纬度)", "typeInfo(1-30分钟)"],
+      "returns": ["data.indexData.query.area(平方公里)", "data.indexData.query.wkt"],
+      "caliber_notes": ["reachability"],
+      "example": "10 分钟步行可达面积 0.8185 平方公里（示例）"
+    },
+    {
+      "id": "reachability_drive_ride",
+      "name": "驾车/骑行可达圈",
+      "category": "可达圈",
+      "space": "中心点",
+      "grain": "按出行条件（不按月统计）",
+      "description": "按出行方式（驾车/自行车/电动车）、等时或等距条件查询可达面积与边界。",
+      "key_inputs": ["x", "y", "mode(1/2/3)", "type(0-3)", "radius", "timeType", "interval", "speed"],
+      "returns": ["data.area(平方公里)", "data.wkt"],
+      "caliber_notes": ["reachability"],
+      "example": "10 分钟驾车 3.81 平方公里；自行车 12km/h 6.74 平方公里（示例，不能仅按面积判断效率）"
+    }
+  ],
+  "profile_dimensions": {
+    "full": ["人口指数", "年龄分布", "性别分布", "职业分布", "行业分布", "人生阶段分布", "婚姻状态分布", "生育状态分布", "子女年龄分布", "资产等级分布", "消费水平分布", "餐饮消费水平分布", "居住房价等级分布", "车辆拥有状态分布", "职住距离分布", "APP使用时段分布", "餐饮门店地点偏好分布", "餐饮门店类型偏好分布", "餐饮门店品牌偏好分布"],
+    "fence": ["人口指数", "年龄分布", "性别分布", "人生阶段分布", "职业分布", "行业分布", "资产等级分布", "消费水平分布", "餐饮消费水平分布", "职住距离分布", "餐饮门店地点偏好分布", "工作地点分布", "居住地点分布"]
+  },
+  "notes": [
+    "17 项能力覆盖行政区、商圈、自定义围栏、网格与中心点；统计类覆盖月级/月均天级/月均小时级，热力按网格呈现，点位按月份与分类或品牌查询，可达圈按中心点与出行条件查询、不按月份统计。",
+    "示例数据均来自赛事介绍页或按同口径构造的模拟数据，仅用于演示，不代表真实查询结果。"
+  ]
+}

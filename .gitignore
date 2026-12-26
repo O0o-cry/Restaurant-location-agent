@@ -1,0 +1,35 @@
+# ---- Python / 测试缓存 ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# ---- 本地环境与密钥（仅提交 .env.example） ----
+.env
+.env.*
+!.env.example
+
+# ---- 运行期生成的数据（可由 scripts/demo_scenarios.py 重建） ----
+*.db
+*.sqlite
+*.sqlite3
+
+# ---- 浏览器/编辑器 ----
+.streamlit/
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# ---- 临时探测与工具内部目录（不属于交付物） ----
+.probe/
+.box-agent/
+
+# ---- 赛事输入参考材料（非本次交付物） ----
+1_MCP_introduction/
+2_agent-service-toolkit-main/
+2_题目介绍.txt

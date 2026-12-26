@@ -1,0 +1,302 @@
+{
+  "meta": {
+    "title": "候选点位位置数据（示例/模拟数据）",
+    "is_sample": true,
+    "data_mode": "mock",
+    "as_of": "2026-09",
+    "disclaimer": "全部为脱敏/模拟数据，非真实查询结果；字段结构参照云睿 MCP 能力口径构造，仅用于原型演示。",
+    "notes": {
+      "position_index": "位置指数（客流指数/人口指数/热力指数/车流指数）为相对指数，不是精确人数，也不是百分比。",
+      "tgi": "TGI = 区域占比 ÷ 城市占比，1 为城市基准，大于 1 表示相对更集中；TGI 不是百分比。",
+      "poi": "POI 数量统计的是点位记录，可能包含商场分区，不等同于独立门店数。",
+      "reachability": "可达圈按中心点与出行条件查询，不按月份统计；面积为平方公里。",
+      "monthly_day_avg": "月均天级指数为当月所选日型汇总每日指数后除以对应天数。"
+    }
+  },
+  "cities": {
+    "杭州": {
+      "city_code": "330100",
+      "baseline_daily_traffic_index": 105000,
+      "note": "城市基准客流指数为示例假设值，用于将点位指数换算为相对倍数。"
+    },
+    "成都": {
+      "city_code": "510100",
+      "baseline_daily_traffic_index": 90000,
+      "note": "城市基准客流指数为示例假设值，用于将点位指数换算为相对倍数。"
+    }
+  },
+  "sites": [
+    {
+      "site_id": "HZ-MALL-01",
+      "name": "杭州湖滨商圈·某购物中心（示例点位）",
+      "city": "杭州",
+      "district": "上城区",
+      "business_area": "湖滨商圈",
+      "store_type": "mall",
+      "address": "示例地址：上城区湖滨商圈",
+      "lng": 120.168,
+      "lat": 30.256,
+      "aoi_id": "DEMO-AOI-HZ-001",
+      "adcode": "330102",
+      "rent_per_sqm_sample": 260,
+      "property_fee_per_sqm_sample": 25,
+      "traffic": {
+        "monthly_day_traffic_index": 150000,
+        "weekday_index": 118000,
+        "weekend_index": 210000,
+        "peak_hours": {"17": 28000, "18": 32000, "19": 29500},
+        "data_month": "2026-09"
+      },
+      "competition": {
+        "poi_counts_1000m": {"tea": 14, "coffee": 11, "fastfood": 16, "bakery": 7, "hotpot": 5, "snack": 12},
+        "same_brand_counts_1000m": {"tea": 1, "coffee": 2, "fastfood": 1, "bakery": 0, "hotpot": 0, "snack": 1}
+      },
+      "consumption": {"consumption_level_10": 8, "dining_consumption_level_10": 8, "resident_population_index": 42000},
+      "audience": [
+        {"segment": "18-30岁年轻客群", "tgi": 1.32},
+        {"segment": "餐饮消费活跃客群", "tgi": 1.24}
+      ],
+      "reachability": {"walk_minutes": 10, "walk_10min_area_sqkm": 0.85, "bike_10min_area_sqkm": 2.1, "drive_10min_area_sqkm": 4.2},
+      "heatmap": {"scale_m": 500, "indices": [34.5, 79.1, 62.4, 100.0]},
+      "confidence": 0.72
+    },
+    {
+      "site_id": "HZ-COMM-01",
+      "name": "杭州拱墅区·某成熟社区（示例点位）",
+      "city": "杭州",
+      "district": "拱墅区",
+      "business_area": "拱墅社区商业",
+      "store_type": "community",
+      "address": "示例地址：拱墅区某成熟社区",
+      "lng": 120.142,
+      "lat": 30.319,
+      "aoi_id": "DEMO-AOI-HZ-002",
+      "adcode": "330105",
+      "rent_per_sqm_sample": 110,
+      "property_fee_per_sqm_sample": 5,
+      "traffic": {
+        "monthly_day_traffic_index": 52000,
+        "weekday_index": 48000,
+        "weekend_index": 60000,
+        "peak_hours": {"17": 6200, "18": 7100, "19": 6800},
+        "data_month": "2026-09"
+      },
+      "competition": {
+        "poi_counts_1000m": {"tea": 5, "coffee": 3, "fastfood": 7, "bakery": 3, "hotpot": 2, "snack": 6},
+        "same_brand_counts_1000m": {"tea": 0, "coffee": 0, "fastfood": 0, "bakery": 0, "hotpot": 0, "snack": 0}
+      },
+      "consumption": {"consumption_level_10": 6, "dining_consumption_level_10": 6, "resident_population_index": 38000},
+      "audience": [
+        {"segment": "25-45岁家庭客群", "tgi": 1.18},
+        {"segment": "社区常住客群", "tgi": 1.25}
+      ],
+      "reachability": {"walk_minutes": 10, "walk_10min_area_sqkm": 0.42, "bike_10min_area_sqkm": 1.1, "drive_10min_area_sqkm": 2.4},
+      "heatmap": {"scale_m": 500, "indices": [41.0, 66.3, 52.8, 58.1]},
+      "confidence": 0.68
+    },
+    {
+      "site_id": "HZ-MALL-02",
+      "name": "杭州钱江新城·某商场（示例点位）",
+      "city": "杭州",
+      "district": "上城区",
+      "business_area": "钱江新城",
+      "store_type": "mall",
+      "address": "示例地址：上城区钱江新城",
+      "lng": 120.212,
+      "lat": 30.245,
+      "aoi_id": "DEMO-AOI-HZ-003",
+      "adcode": "330102",
+      "rent_per_sqm_sample": 320,
+      "property_fee_per_sqm_sample": 28,
+      "traffic": {
+        "monthly_day_traffic_index": 122000,
+        "weekday_index": 100000,
+        "weekend_index": 160000,
+        "peak_hours": {"17": 21000, "18": 24500, "19": 22000},
+        "data_month": "2026-09"
+      },
+      "competition": {
+        "poi_counts_1000m": {"tea": 18, "coffee": 14, "fastfood": 15, "bakery": 8, "hotpot": 6, "snack": 13},
+        "same_brand_counts_1000m": {"tea": 2, "coffee": 1, "fastfood": 2, "bakery": 1, "hotpot": 0, "snack": 1}
+      },
+      "consumption": {"consumption_level_10": 9, "dining_consumption_level_10": 9, "resident_population_index": 31000},
+      "audience": [
+        {"segment": "25-40岁白领客群", "tgi": 1.28},
+        {"segment": "高消费餐饮客群", "tgi": 1.21}
+      ],
+      "reachability": {"walk_minutes": 10, "walk_10min_area_sqkm": 0.92, "bike_10min_area_sqkm": 2.5, "drive_10min_area_sqkm": 5.1},
+      "heatmap": {"scale_m": 500, "indices": [50.0, 88.5, 73.2, 100.0]},
+      "confidence": 0.7
+    },
+    {
+      "site_id": "HZ-STREET-01",
+      "name": "杭州文三路·某临街商铺（示例点位）",
+      "city": "杭州",
+      "district": "西湖区",
+      "business_area": "文三路商圈",
+      "store_type": "street",
+      "address": "示例地址：西湖区文三路",
+      "lng": 120.128,
+      "lat": 30.279,
+      "aoi_id": "DEMO-AOI-HZ-004",
+      "adcode": "330106",
+      "rent_per_sqm_sample": 180,
+      "property_fee_per_sqm_sample": 3,
+      "traffic": {
+        "monthly_day_traffic_index": 86000,
+        "weekday_index": 80000,
+        "weekend_index": 96000,
+        "peak_hours": {"17": 11500, "18": 12800, "19": 11900},
+        "data_month": "2026-09"
+      },
+      "competition": {
+        "poi_counts_1000m": {"tea": 9, "coffee": 8, "fastfood": 12, "bakery": 5, "hotpot": 3, "snack": 10},
+        "same_brand_counts_1000m": {"tea": 1, "coffee": 1, "fastfood": 1, "bakery": 0, "hotpot": 0, "snack": 1}
+      },
+      "consumption": {"consumption_level_10": 7, "dining_consumption_level_10": 7, "resident_population_index": 35000},
+      "audience": [
+        {"segment": "20-35岁通勤客群", "tgi": 1.12},
+        {"segment": "学生客群", "tgi": 1.08}
+      ],
+      "reachability": {"walk_minutes": 10, "walk_10min_area_sqkm": 0.62, "bike_10min_area_sqkm": 1.8, "drive_10min_area_sqkm": 3.6},
+      "heatmap": {"scale_m": 500, "indices": [28.4, 72.6, 58.3, 81.2]},
+      "confidence": 0.65
+    },
+    {
+      "site_id": "HZ-MALL-03",
+      "name": "杭州滨江·某社区型购物中心（示例点位）",
+      "city": "杭州",
+      "district": "滨江区",
+      "business_area": "滨江商圈",
+      "store_type": "mall",
+      "address": "示例地址：滨江区某社区型购物中心",
+      "lng": 120.211,
+      "lat": 30.208,
+      "aoi_id": "DEMO-AOI-HZ-005",
+      "adcode": "330108",
+      "rent_per_sqm_sample": 210,
+      "property_fee_per_sqm_sample": 20,
+      "traffic": {
+        "monthly_day_traffic_index": 98000,
+        "weekday_index": 82000,
+        "weekend_index": 128000,
+        "peak_hours": {"17": 15500, "18": 17800, "19": 16500},
+        "data_month": "2026-09"
+      },
+      "competition": {
+        "poi_counts_1000m": {"tea": 8, "coffee": 6, "fastfood": 10, "bakery": 5, "hotpot": 4, "snack": 9},
+        "same_brand_counts_1000m": {"tea": 1, "coffee": 0, "fastfood": 1, "bakery": 0, "hotpot": 0, "snack": 1}
+      },
+      "consumption": {"consumption_level_10": 7, "dining_consumption_level_10": 7, "resident_population_index": 48000},
+      "audience": [
+        {"segment": "25-40岁家庭客群", "tgi": 1.2},
+        {"segment": "亲子客群", "tgi": 1.15}
+      ],
+      "reachability": {"walk_minutes": 10, "walk_10min_area_sqkm": 0.72, "bike_10min_area_sqkm": 2.0, "drive_10min_area_sqkm": 4.0},
+      "heatmap": {"scale_m": 500, "indices": [40.0, 78.3, 60.9, 86.4]},
+      "confidence": 0.66
+    },
+    {
+      "site_id": "CD-MALL-01",
+      "name": "成都春熙路商圈·某购物中心（示例点位）",
+      "city": "成都",
+      "district": "锦江区",
+      "business_area": "春熙路商圈",
+      "store_type": "mall",
+      "address": "示例地址：锦江区春熙路商圈",
+      "lng": 104.081,
+      "lat": 30.657,
+      "aoi_id": "DEMO-AOI-CD-001",
+      "adcode": "510104",
+      "rent_per_sqm_sample": 240,
+      "property_fee_per_sqm_sample": 22,
+      "traffic": {
+        "monthly_day_traffic_index": 170000,
+        "weekday_index": 135000,
+        "weekend_index": 235000,
+        "peak_hours": {"17": 30000, "18": 34500, "19": 33000},
+        "data_month": "2026-09"
+      },
+      "competition": {
+        "poi_counts_1000m": {"tea": 20, "coffee": 15, "fastfood": 18, "bakery": 8, "hotpot": 9, "snack": 16},
+        "same_brand_counts_1000m": {"tea": 2, "coffee": 2, "fastfood": 2, "bakery": 1, "hotpot": 1, "snack": 2}
+      },
+      "consumption": {"consumption_level_10": 8, "dining_consumption_level_10": 8, "resident_population_index": 29000},
+      "audience": [
+        {"segment": "18-30岁年轻客群", "tgi": 1.38},
+        {"segment": "旅游打卡客群", "tgi": 1.3}
+      ],
+      "reachability": {"walk_minutes": 10, "walk_10min_area_sqkm": 0.88, "bike_10min_area_sqkm": 2.3, "drive_10min_area_sqkm": 4.8},
+      "heatmap": {"scale_m": 500, "indices": [48.2, 92.1, 70.5, 100.0]},
+      "confidence": 0.69
+    },
+    {
+      "site_id": "CD-COMM-01",
+      "name": "成都高新区·某大型社区（示例点位）",
+      "city": "成都",
+      "district": "高新区",
+      "business_area": "高新社区",
+      "store_type": "community",
+      "address": "示例地址：高新区某大型社区",
+      "lng": 104.063,
+      "lat": 30.572,
+      "aoi_id": "DEMO-AOI-CD-002",
+      "adcode": "510109",
+      "rent_per_sqm_sample": 95,
+      "property_fee_per_sqm_sample": 5,
+      "traffic": {
+        "monthly_day_traffic_index": 61000,
+        "weekday_index": 56000,
+        "weekend_index": 69000,
+        "peak_hours": {"17": 7400, "18": 8200, "19": 7900},
+        "data_month": "2026-09"
+      },
+      "competition": {
+        "poi_counts_1000m": {"tea": 6, "coffee": 4, "fastfood": 8, "bakery": 3, "hotpot": 3, "snack": 7},
+        "same_brand_counts_1000m": {"tea": 0, "coffee": 0, "fastfood": 1, "bakery": 0, "hotpot": 0, "snack": 0}
+      },
+      "consumption": {"consumption_level_10": 7, "dining_consumption_level_10": 7, "resident_population_index": 45000},
+      "audience": [
+        {"segment": "25-45岁家庭客群", "tgi": 1.22},
+        {"segment": "社区常住客群", "tgi": 1.28}
+      ],
+      "reachability": {"walk_minutes": 10, "walk_10min_area_sqkm": 0.5, "bike_10min_area_sqkm": 1.4, "drive_10min_area_sqkm": 3.0},
+      "heatmap": {"scale_m": 500, "indices": [38.0, 71.4, 55.6, 64.2]},
+      "confidence": 0.67
+    },
+    {
+      "site_id": "CD-STREET-01",
+      "name": "成都建设路·某临街商铺（示例点位）",
+      "city": "成都",
+      "district": "成华区",
+      "business_area": "建设路商圈",
+      "store_type": "street",
+      "address": "示例地址：成华区建设路",
+      "lng": 104.106,
+      "lat": 30.675,
+      "aoi_id": "DEMO-AOI-CD-003",
+      "adcode": "510108",
+      "rent_per_sqm_sample": 150,
+      "property_fee_per_sqm_sample": 3,
+      "traffic": {
+        "monthly_day_traffic_index": 96000,
+        "weekday_index": 88000,
+        "weekend_index": 110000,
+        "peak_hours": {"17": 13200, "18": 14600, "19": 13800},
+        "data_month": "2026-09"
+      },
+      "competition": {
+        "poi_counts_1000m": {"tea": 11, "coffee": 8, "fastfood": 14, "bakery": 5, "hotpot": 5, "snack": 13},
+        "same_brand_counts_1000m": {"tea": 1, "coffee": 1, "fastfood": 1, "bakery": 0, "hotpot": 0, "snack": 2}
+      },
+      "consumption": {"consumption_level_10": 7, "dining_consumption_level_10": 7, "resident_population_index": 33000},
+      "audience": [
+        {"segment": "20-35岁年轻客群", "tgi": 1.15},
+        {"segment": "夜宵消费客群", "tgi": 1.18}
+      ],
+      "reachability": {"walk_minutes": 10, "walk_10min_area_sqkm": 0.58, "bike_10min_area_sqkm": 1.7, "drive_10min_area_sqkm": 3.4},
+      "heatmap": {"scale_m": 500, "indices": [30.2, 76.8, 61.5, 84.0]},
+      "confidence": 0.64
+    }
+  ]
+}
