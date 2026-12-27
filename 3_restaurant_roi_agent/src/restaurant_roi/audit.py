@@ -4,6 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from restaurant_roi.models import AuditLog, ChatMessage, utcnow
+from restaurant_roi.trace import get_trace_id
 
 
 def write_audit(
@@ -15,6 +16,7 @@ def write_audit(
     target_type: str,
     target_id: str,
     detail: dict[str, Any] | None = None,
+    trace_id: str | None = None,
 ) -> AuditLog:
     row = AuditLog(
         project_id=project_id,
@@ -23,6 +25,7 @@ def write_audit(
         target_type=target_type,
         target_id=target_id,
         detail_json=detail or {},
+        trace_id=trace_id or get_trace_id(),
     )
     session.add(row)
     return row

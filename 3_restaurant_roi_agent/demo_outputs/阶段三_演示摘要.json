@@ -1,0 +1,153 @@
+{
+  "compare": {
+    "name": "阶段三演示·杭州茶饮",
+    "data_source": "mock",
+    "is_sample": true,
+    "candidates": [
+      {
+        "label": "商场店",
+        "site_id": "HZ-MALL-01",
+        "store_type": "mall",
+        "state": "REVIEWING",
+        "location_factor": 1.1784,
+        "direct_competitors": 14.0,
+        "demand_support_count": 30.0,
+        "revenue_optimistic": 168949.8,
+        "revenue_neutral": 143175.6,
+        "revenue_pessimistic": 114539.4,
+        "risk_weighted_monthly_revenue": 135587.25,
+        "pessimistic_weight": 0.4,
+        "total_initial": 321050.0,
+        "monthly_net_cashflow": 60351.84,
+        "payback_months": 5.32,
+        "breakeven_daily_orders": 78.51,
+        "total_score": 81.69,
+        "verdict": "cautious",
+        "verdict_label": "需谨慎评估",
+        "report_focus": [
+          "总投入与资金缺口",
+          "回本周期",
+          "现金流安全垫",
+          "新手开店避坑清单",
+          "坪效与产能",
+          "盈亏平衡单量",
+          "悲观情景",
+          "最坏情况下现金流",
+          "保守阈值"
+        ],
+        "risks": [
+          "- 一次性投入 321,050 元 [来源:computed] [EV-C59B8897] 超过总预算 300,000 元 [来源:user] [EV-AE458B63]，资金缺口 21,050 元 [来源:computed] [EV-577EC6C4]，需补充资金或调整店型/面积。",
+          "- 直接竞品数量为 14 条 [来源:mock] [EV-85A73502]，竞争密度偏高（POI 数量可能包含商场分区，不等同独立门店数）。",
+          "- 当前画像为保守型风险偏好，请优先核对悲观情景与最坏现金流；推荐阈值已按画像收紧 [来源:assumption] [EV-78E8A1E5]。"
+        ],
+        "report_consistency_passed": true
+      },
+      {
+        "label": "社区店",
+        "site_id": "HZ-COMM-01",
+        "store_type": "community",
+        "state": "REVIEWING",
+        "location_factor": 0.9349,
+        "direct_competitors": 5.0,
+        "demand_support_count": 12.0,
+        "revenue_optimistic": 113680.8,
+        "revenue_neutral": 96341.4,
+        "revenue_pessimistic": 77074.2,
+        "risk_weighted_monthly_revenue": 91235.43,
+        "pessimistic_weight": 0.4,
+        "total_initial": 311300.0,
+        "monthly_net_cashflow": 40658.02,
+        "payback_months": 7.66,
+        "breakeven_daily_orders": 56.26,
+        "total_score": 63.03,
+        "verdict": "cautious",
+        "verdict_label": "需谨慎评估",
+        "report_focus": [
+          "总投入与资金缺口",
+          "回本周期",
+          "现金流安全垫",
+          "新手开店避坑清单",
+          "坪效与产能",
+          "盈亏平衡单量",
+          "悲观情景",
+          "最坏情况下现金流",
+          "保守阈值"
+        ],
+        "risks": [
+          "- 一次性投入 311,300 元 [来源:computed] [EV-ED371AFB] 超过总预算 300,000 元 [来源:user] [EV-8CA3B9D4]，资金缺口 11,300 元 [来源:computed] [EV-911A2B4E]，需补充资金或调整店型/面积。",
+          "- 位置修正系数为 0.9349 [来源:computed] [EV-28ECEB2F]，低于中性基准，位置条件对营收形成拖累。",
+          "- 当前画像为保守型风险偏好，请优先核对悲观情景与最坏现金流；推荐阈值已按画像收紧 [来源:assumption] [EV-68A8F882]。"
+        ],
+        "report_consistency_passed": true
+      }
+    ],
+    "deltas": {
+      "base_label": "商场店",
+      "other_label": "社区店",
+      "definition": "差值为 候选B - 候选A；仅由后端结果相减，不构成预测",
+      "total_initial_diff": -9750.0,
+      "monthly_net_cashflow_diff": -19693.82,
+      "neutral_monthly_revenue_diff": -46834.2,
+      "payback_months_diff": 2.34,
+      "breakeven_daily_orders_diff": -22.25,
+      "total_score_diff": -18.66,
+      "risk_weighted_monthly_revenue_diff": -44351.82
+    }
+  },
+  "export": {
+    "markdown": {
+      "filename": "阶段三演示·杭州茶饮·商场店_v1.md",
+      "evidence_count": 211,
+      "compare_included": true,
+      "char_count": 67993,
+      "consistency": {
+        "passed": true,
+        "checked_count": 196,
+        "unique_number_count": 146,
+        "evidence_count": 211,
+        "cited_evidence_id_count": 193,
+        "unmatched": [],
+        "invalid_evidence_ids": [],
+        "allowed_token_count": 749
+      },
+      "saved_to": "demo_outputs/阶段三_商场店_vs_社区店_报告.md"
+    },
+    "html": {
+      "filename": "阶段三演示·杭州茶饮·商场店_v1.html",
+      "evidence_count": 211,
+      "compare_included": true,
+      "char_count": 118961,
+      "saved_to": "demo_outputs/阶段三_商场店_vs_社区店_报告.html"
+    }
+  },
+  "version_lifecycle": {
+    "v1_confirm": "confirmed",
+    "v2_version_no": 2,
+    "v2_status_after_run": "pending_confirm",
+    "v2_monthly_rent": 18000.0,
+    "v2_status_after_confirm": "confirmed",
+    "v2_superseded": [
+      1
+    ],
+    "rollback_new_version_no": 3,
+    "versions_after_rollback": [
+      {
+        "version_no": 3,
+        "status": "confirmed"
+      },
+      {
+        "version_no": 2,
+        "status": "archived"
+      },
+      {
+        "version_no": 1,
+        "status": "archived"
+      }
+    ],
+    "rollback_report_consistency": true
+  },
+  "project_ids": {
+    "mall": "e92b7533-69bd-42c3-821c-e404b9c57910",
+    "community": "801558d6-6776-48b0-8f6f-8197bddee7f4"
+  }
+}

@@ -8,10 +8,22 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from restaurant_roi.assumptions import load_cost_templates
+from restaurant_roi import foundation_service
 from restaurant_roi.audit import list_audits, write_audit
 from restaurant_roi.calc_service import CalculationService
 from restaurant_roi.chat import ChatService
 from restaurant_roi.comparison import build_comparison
+from restaurant_roi.domain import (
+    CalculationResponse,
+    CalculateRequest,
+    ConfirmVersionRequest,
+    ConfirmVersionResponse,
+    LocationQueryRequest,
+    LocationQueryResponse,
+    ProfileUpdateResponse,
+    UserProfile,
+    VersionListResponse,
+)
 from restaurant_roi.evidence import (
     evidence_to_dict,
     get_evidence,
@@ -26,6 +38,7 @@ from restaurant_roi.project_service import (
     scenario_out,
 )
 from restaurant_roi.report import ReportService
+from restaurant_roi.trace import get_trace_id
 from restaurant_roi.schemas import (
     AuditLogOut,
     ChatRequest,
@@ -87,6 +100,7 @@ def _scenario_or_404(session: Session, project: Project, scenario_id: str) -> Sc
 def health(request: Request) -> dict[str, Any]:
     settings = request.app.state.settings
     location: LocationService = request.app.state.location
+    db = request.app.state.db
     return {
         "status": "ok",
         "service": settings.app_name,
@@ -94,6 +108,8 @@ def health(request: Request) -> dict[str, Any]:
         "engine_version": settings.engine_version,
         "location": location.info(),
         "llm_enabled": bool(settings.llm_enabled),
+        "db": {"dialect": db.engine.dialect.name, "tables": len(db.table_names())},
+        "trace_id": get_trace_id(),
     }
 
 
@@ -138,7 +154,7 @@ async def create_project(
     projects: ProjectService = request.app.state.projects
     project = await projects.create_project(session, payload, actor="api")
     session.flush()
-    return project_detail(session, project)
+    return {**project_detail(session, project), "trace_id": get_trace_id()}
 
 
 @router.get("/api/projects", response_model=list[ProjectListItem])
@@ -456,3 +472,78 @@ async def demo_bootstrap(
         "scenario_ids": [s.id for s in scenarios],
         "message": "已创建演示项目（杭州茶饮：商场店 vs 社区店），并生成两个草稿版本；请确认应用后再导出报告。",
     }
+
+
+# ============================================================ 阶段一（可运行底座）最小端点
+@router.post("/api/projects/{project_id}/profile", response_model=ProfileUpdateResponse)
+def post_profile(
+    project_id: str,
+    payload: UserProfile,
+    session: Session = Depends(get_session),
+) -> ProfileUpdateResponse:
+    """按 UserProfile 增量更新画像（仅更新显式提交字段），写证据与审计。"""
+
+    project = _project_or_404(session, project_id)
+    return foundation_service.update_profile(session, project, payload, actor="api")
+
+
+@router.post("/api/projects/{project_id}/location/query", response_model=LocationQueryResponse)
+async def post_location_query(
+    project_id: str,
+    payload: LocationQueryRequest,
+    request: Request,
+    session: Session = Depends(get_session),
+) -> LocationQueryResponse:
+    """查询 17 项位置能力之一（默认 Mock，source=mock，示例/模拟数据），写 tool_calls + evidence。"""
+
+    project = _project_or_404(session, project_id)
+    return await foundation_service.query_location(
+        session, project, request.app.state.location, payload, actor="api"
+    )
+
+
+@router.post("/api/projects/{project_id}/calculate", response_model=CalculationResponse)
+async def post_calculate(
+    project_id: str,
+    request: Request,
+    payload: CalculateRequest | None = None,
+    session: Session = Depends(get_session),
+) -> CalculationResponse:
+    """确定性测算：生成计算记录、证据与草稿版本（需 confirm 后才应用）。"""
+
+    project = _project_or_404(session, project_id)
+    settings = request.app.state.settings
+    return await foundation_service.calculate_project(
+        session,
+        project,
+        request.app.state.location,
+        payload or CalculateRequest(),
+        engine_version=settings.engine_version,
+        actor="api",
+    )
+
+
+@router.get("/api/projects/{project_id}/versions", response_model=VersionListResponse)
+def get_project_versions(
+    project_id: str, session: Session = Depends(get_session)
+) -> VersionListResponse:
+    project = _project_or_404(session, project_id)
+    return foundation_service.list_project_versions(session, project)
+
+
+@router.post(
+    "/api/projects/{project_id}/versions/{version}/confirm",
+    response_model=ConfirmVersionResponse,
+)
+def confirm_project_version_route(
+    project_id: str,
+    version: str,
+    session: Session = Depends(get_session),
+    payload: ConfirmVersionRequest | None = None,
+) -> ConfirmVersionResponse:
+    """确认并应用版本；version 可为版本号（如 1）或版本 id；confirmed 不为 true 时返回 409。"""
+
+    project = _project_or_404(session, project_id)
+    return foundation_service.confirm_project_version(
+        session, project, version, payload or ConfirmVersionRequest(), actor="api_user"
+    )

@@ -104,3 +104,22 @@ conda run -n agent-restlocation python -m pip install "pytest>=8,<10"
 ```
 
 > 未执行任何 `sudo` 或系统级安装；原 `agent-base` 未被修改。
+
+## 7. 阶段一（可运行底座）探测增量（2026-12-26 复核）
+
+| 检查项 | 复核结果 |
+|---|---|
+| 运行解释器 | `D:\softsoft_ware\Anaconda_app\envs\agent-restlocation\python.exe`（Python 3.12.16）；关键依赖 fastapi 0.143.5 / pydantic 2.14.4 / pydantic-settings 2.16.3 / SQLAlchemy 2.1.9 / uvicorn 0.54.0 / httpx 0.28.1 / pytest 9.2.0 均可导入 |
+| SQLite | 标准库 `sqlite3` 可用（3.54.1），无需额外安装或 `docs/manual_db_setup.md` |
+| `data/` 写权限 | `3_restaurant_roi_agent/data/` 可创建并可写；`scripts/init_db.py` 已生成 `data/app.db`（12 张表；WAL；foreign_keys=1） |
+| 新增数据文件 | `src/restaurant_roi/data/mock_location_fixtures.json`（17 项能力 fixtures，20,848 bytes，显式示例/模拟口径） |
+| 数据库文件 | 默认 `3_restaurant_roi_agent/data/app.db`（`RESTAURANT_DB_URL` 可覆盖）；`*.db` 已由 `.gitignore` 忽略 |
+| 测试运行方式 | `cd 3_restaurant_roi_agent && "D:\softsoft_ware\Anaconda_app\envs\agent-restlocation\python.exe" -m pytest -q` → 64 passed；`compileall src scripts tests` 通过 |
+| 本机代理提示 | 环境存在 HTTP 代理变量时，`httpx` 访问 `127.0.0.1` 需 `trust_env=False` 或设置 `NO_PROXY=127.0.0.1`（真实 uvicorn 冒烟已用 `trust_env=False` 通过） |
+| 未配置项（不影响底座） | 无 LLM Key、无云睿 MCP endpoint/token；默认 `location_provider=mock`、`llm_enabled=false`；`MCPProvider.query` 为显式占位 |
+
+### 阶段一新增/修改文件（`3_restaurant_roi_agent/`）
+
+- 新增：`src/restaurant_roi/trace.py`、`src/restaurant_roi/domain.py`、`src/restaurant_roi/foundation_service.py`、`src/restaurant_roi/data/mock_location_fixtures.json`、`scripts/init_db.py`、`tests/test_phase1_foundation.py`、`docs/PHASE1_FOUNDATION.md`
+- 修改：`config.py`、`db.py`、`models.py`、`audit.py`、`evidence.py`、`versioning.py`、`assumptions.py`、`project_service.py`、`schemas.py`、`location/base.py`、`location/mock_provider.py`、`location/mcp_provider.py`、`location/service.py`、`api/routes.py`、`api/app.py`
+- 数据表（12）：必需 9 表 `projects`、`user_profiles`、`site_candidates`、`assumption_sets`、`plan_versions`、`evidence`、`tool_calls`、`calculation_results`、`audit_logs`；v1.0 兼容 3 表 `scenarios`、`reports`、`chat_messages`

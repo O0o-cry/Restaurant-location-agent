@@ -13,6 +13,7 @@ from restaurant_roi.assumptions import (
 )
 from restaurant_roi.audit import list_chat_messages, write_audit
 from restaurant_roi.calc_service import CalculationService
+from restaurant_roi.foundation_service import sync_profile_record
 from restaurant_roi.location import LocationService
 from restaurant_roi.location.base import SiteCandidate
 from restaurant_roi.models import Project, Scenario, utcnow
@@ -141,6 +142,7 @@ class ProjectService:
         merged = {**(project.profile_json or {}), **incoming}
         project.profile_json = merged
         project.updated_at = utcnow()
+        sync_profile_record(session, project, merged)
         write_audit(
             session,
             project_id=project.id,
@@ -173,6 +175,7 @@ class ProjectService:
         )
         session.add(project)
         session.flush()
+        sync_profile_record(session, project, profile)
         write_audit(
             session,
             project_id=project.id,

@@ -1,0 +1,353 @@
+{
+  "meta": {
+    "title": "云睿 MCP 17 项位置能力 Mock Fixtures（示例/模拟数据）",
+    "source": "根据 1_MCP_introduction 官方能力介绍页（HTML）的能力目录与示例数据整理；仅用于原型演示，不代表真实查询结果，也不是官方接口返回格式",
+    "is_sample": true,
+    "as_of": "2026-09",
+    "retrieved_at": "2026-09-30T00:00:00+08:00",
+    "default_confidence": 0.7,
+    "default_site_id": "HZ-MALL-01",
+    "official_example_date": "2026年9月"
+  },
+  "capabilities": {
+    "resident_region_month": {
+      "tool": "resident_region_month",
+      "name": "常驻分析－行政区－月级",
+      "group": "常驻分析",
+      "official_example": "某行政区 月级居住人口指数 1,837,210（示例）",
+      "default_params": {"ds": "202609", "adcode": "330102", "stats_type": "permanent", "profile": "人口指数,年龄分布,性别分布", "tgi": false},
+      "caliber": "月级居住/常驻人口指数为相对指数，不是精确人数，也不是百分比；客群属性分布为 0–1 占比，展示为百分比时保留两位小数。",
+      "confidence": 0.7,
+      "data": {
+        "uv": 1837210,
+        "unit": "人口指数（相对指数，不是精确人数）",
+        "stats_type": "permanent",
+        "age_distribution": [
+          {"label": "18-24", "ratio": 0.1725},
+          {"label": "25-34", "ratio": 0.312},
+          {"label": "35-44", "ratio": 0.224},
+          {"label": "45+", "ratio": 0.2915}
+        ],
+        "gender_distribution": [
+          {"label": "男", "ratio": 0.51},
+          {"label": "女", "ratio": 0.49}
+        ]
+      }
+    },
+    "resident_aoi_month": {
+      "tool": "resident_aoi_month",
+      "name": "常驻分析－商圈－月级",
+      "group": "常驻分析",
+      "official_example": "2026年9月杭州某商场居住人口指数 419（示例）",
+      "default_params": {"ds": "202609", "aoi_id": "DEMO-AOI-HZ-001", "stats_type": "permanent", "profile": "人口指数,年龄分布,性别分布,消费水平分布", "tgi": true},
+      "caliber": "商圈月级居住/常驻人口指数为相对指数，不是精确人数；TGI = 区域占比 ÷ 城市占比，1 为城市基准，TGI 不是百分比；属性分布为 0–1 占比。",
+      "confidence": 0.7,
+      "data": {
+        "uv": 419,
+        "unit": "人口指数（相对指数，不是精确人数）",
+        "stats_type": "permanent",
+        "age_distribution": [
+          {"label": "18-24", "ratio": 0.1725},
+          {"label": "25-34", "ratio": 0.312},
+          {"label": "35-44", "ratio": 0.224},
+          {"label": "45+", "ratio": 0.2915}
+        ],
+        "tgi": [
+          {"name": "18-30岁年轻客群", "tgi": 1.32},
+          {"name": "亲子家庭", "tgi": 0.86}
+        ],
+        "consumption_level": 8,
+        "consumption_level_scale": "1–10 相对分级（示例口径）"
+      }
+    },
+    "traffic_region_day": {
+      "tool": "traffic_region_day",
+      "name": "客流分析－行政区－月均天级",
+      "group": "客流分析－天级",
+      "official_example": "2026年9月某行政区周末月均天级人口指数 3,297,935（示例）",
+      "default_params": {"ds": "202609", "adcode": "330102", "day_type": "weekend", "profile": "人口指数,年龄分布"},
+      "caliber": "月均天级客流指数为相对指数，不是精确人数；月均天级指数 = 当月按所选日型汇总每日指数后 ÷ 对应天数。",
+      "confidence": 0.68,
+      "data": {
+        "uv": 3297935,
+        "day_type": "weekend",
+        "unit": "客流指数（相对指数，不是精确人数）",
+        "by_day_type": {"allday": 4100000, "weekday": 3500000, "weekend": 3297935, "holiday": 4300000},
+        "age_distribution": [
+          {"label": "18-24", "ratio": 0.18},
+          {"label": "25-34", "ratio": 0.30},
+          {"label": "35-44", "ratio": 0.23},
+          {"label": "45+", "ratio": 0.29}
+        ]
+      }
+    },
+    "traffic_aoi_day": {
+      "tool": "traffic_aoi_day",
+      "name": "客流分析－商圈－月均天级",
+      "group": "客流分析－天级",
+      "official_example": "2026年9月杭州某商场周末月均天级人口指数 130,159（示例）",
+      "default_params": {"ds": "202609", "aoi_id": "DEMO-AOI-HZ-001", "day_type": "weekend", "profile": "人口指数,年龄分布"},
+      "caliber": "月均天级客流指数为相对指数，不是精确人数；月均天级指数 = 当月按所选日型汇总每日指数后 ÷ 对应天数。",
+      "confidence": 0.72,
+      "data": {
+        "uv": 130159,
+        "day_type": "weekend",
+        "unit": "客流指数（相对指数，不是精确人数）",
+        "by_day_type": {"allday": 150000, "weekday": 118000, "weekend": 130159, "holiday": 165000},
+        "age_distribution": [
+          {"label": "18-24", "ratio": 0.1725},
+          {"label": "25-34", "ratio": 0.312},
+          {"label": "35-44", "ratio": 0.224},
+          {"label": "45+", "ratio": 0.2915}
+        ]
+      }
+    },
+    "traffic_region_hour": {
+      "tool": "traffic_region_hour",
+      "name": "客流分析－行政区－月均小时级",
+      "group": "客流分析－小时级",
+      "official_example": "某行政区周末 17/18/19 点指数 1,177,738 / 1,165,566 / 1,116,451（示例）",
+      "default_params": {"ds": "202609", "adcode": "330102", "day_type": "weekend", "hours": [17, 18, 19]},
+      "caliber": "月均小时级客流指数为相对指数，不是精确人数；分时结果按小时分组，不按月份累计。",
+      "confidence": 0.68,
+      "data": {
+        "day_type": "weekend",
+        "unit": "小时级客流指数（相对指数）",
+        "hours": {"17": 1177738, "18": 1165566, "19": 1116451}
+      }
+    },
+    "traffic_aoi_hour": {
+      "tool": "traffic_aoi_hour",
+      "name": "客流分析－商圈－月均小时级",
+      "group": "客流分析－小时级",
+      "official_example": "杭州某商场周末 17/18/19 点指数 24,951 / 25,223 / 23,069（示例）",
+      "default_params": {"ds": "202609", "aoi_id": "DEMO-AOI-HZ-001", "day_type": "weekend", "hours": [17, 18, 19]},
+      "caliber": "月均小时级客流指数为相对指数，不是精确人数；分时结果按小时分组，不按月份累计。",
+      "confidence": 0.72,
+      "data": {
+        "day_type": "weekend",
+        "unit": "小时级客流指数（相对指数）",
+        "hours": {"17": 24951, "18": 25223, "19": 23069}
+      }
+    },
+    "resident_fence_month": {
+      "tool": "resident_fence_month",
+      "name": "常驻分析－自定义围栏－月级",
+      "group": "常驻分析",
+      "official_example": "2026年9月某围栏居住人口指数 6,343（示例）",
+      "default_params": {"ds": "202609", "type": "circle", "xy": "120.168,30.256", "type_info": "500", "stats_type": "permanent", "profile": "人口指数,年龄分布,性别分布"},
+      "caliber": "自定义围栏（圆形/闭合多边形）月级居住人口指数为相对指数，不是精确人数；属性分布为 0–1 占比。",
+      "confidence": 0.66,
+      "data": {
+        "uv": 6343,
+        "unit": "人口指数（相对指数，不是精确人数）",
+        "age_distribution": [
+          {"label": "18-24", "ratio": 0.1725},
+          {"label": "25-34", "ratio": 0.312},
+          {"label": "35-44", "ratio": 0.224},
+          {"label": "45+", "ratio": 0.2915}
+        ],
+        "gender_distribution": [
+          {"label": "男", "ratio": 0.51},
+          {"label": "女", "ratio": 0.49}
+        ]
+      }
+    },
+    "traffic_fence_day": {
+      "tool": "traffic_fence_day",
+      "name": "客流分析－自定义围栏－月均天级",
+      "group": "客流分析－天级",
+      "official_example": "2026年9月某围栏周末月均天级指数 1,435,011（示例）",
+      "default_params": {"ds": "202609", "type": "circle", "xy": "120.168,30.256", "type_info": "500", "day_type": "weekend", "profile": "人口指数,年龄分布"},
+      "caliber": "月均天级客流指数为相对指数，不是精确人数；月均天级指数 = 当月按所选日型汇总每日指数后 ÷ 对应天数。",
+      "confidence": 0.66,
+      "data": {
+        "uv": 1435011,
+        "day_type": "weekend",
+        "unit": "客流指数（相对指数，不是精确人数）",
+        "by_day_type": {"allday": 1500000, "weekday": 1300000, "weekend": 1435011, "holiday": 1600000},
+        "age_distribution": [
+          {"label": "18-24", "ratio": 0.18},
+          {"label": "25-34", "ratio": 0.30},
+          {"label": "35-44", "ratio": 0.23},
+          {"label": "45+", "ratio": 0.29}
+        ]
+      }
+    },
+    "traffic_fence_hour": {
+      "tool": "traffic_fence_hour",
+      "name": "客流分析－自定义围栏－月均小时级",
+      "group": "客流分析－小时级",
+      "official_example": "2026年9月某围栏周末 17/18/19 点 161,880 / 156,965 / 144,231（示例）",
+      "default_params": {"ds": "202609", "type": "circle", "xy": "120.168,30.256", "type_info": "500", "day_type": "weekend", "hours": [17, 18, 19]},
+      "caliber": "月均小时级客流指数为相对指数，不是精确人数；分时结果按小时分组，不按月份累计。",
+      "confidence": 0.66,
+      "data": {
+        "day_type": "weekend",
+        "unit": "小时级客流指数（相对指数）",
+        "hours": {"17": 161880, "18": 156965, "19": 144231}
+      }
+    },
+    "vehicle_fence_day": {
+      "tool": "vehicle_fence_day",
+      "name": "车流分析－自定义围栏－月均天级",
+      "group": "车流分析",
+      "official_example": "2026年9月杭州某商场周边 500 米周末车流指数 1,446,230（示例，不解释为精确车辆数）",
+      "default_params": {"ds": "202609", "type": "circle", "xy": "120.168,30.256", "type_info": "500", "day_type": "weekend"},
+      "caliber": "车流指数为相对指数，不是精确车辆数，也不是百分比；月均天级指数 = 当月按所选日型汇总每日指数后 ÷ 对应天数。",
+      "confidence": 0.66,
+      "data": {
+        "uv": 1446230,
+        "day_type": "weekend",
+        "unit": "车流指数（相对指数，不解释为精确车辆数）",
+        "by_day_type": {"allday": 1520000, "weekday": 1310000, "weekend": 1446230, "holiday": 1620000}
+      }
+    },
+    "resident_heat_grid": {
+      "tool": "resident_heat_grid",
+      "name": "常驻热力－网格－月级",
+      "group": "热力",
+      "official_example": "4 个网格热力指数 34.49 / 79.09 / 0.00 / 100.00（示例）",
+      "default_params": {"ds": "202609", "type": "aoi", "type_info": "DEMO-AOI-HZ-001", "scale": 500},
+      "caliber": "网格热力指数用于比较空间高低，不是人数或占比；网格大小支持 100/500/1000 米。",
+      "confidence": 0.62,
+      "data": {
+        "scale_m": 500,
+        "grid_count": 4,
+        "indices": [34.49, 79.09, 0.0, 100.0],
+        "grids": [
+          {"grid_id": "g1", "heat_index": 34.49, "wkt": "POLYGON((120.160 30.250,120.165 30.250,120.165 30.255,120.160 30.255,120.160 30.250))"},
+          {"grid_id": "g2", "heat_index": 79.09, "wkt": "POLYGON((120.165 30.250,120.170 30.250,120.170 30.255,120.165 30.255,120.165 30.250))"},
+          {"grid_id": "g3", "heat_index": 0.0, "wkt": "POLYGON((120.160 30.255,120.165 30.255,120.165 30.260,120.160 30.260,120.160 30.255))"},
+          {"grid_id": "g4", "heat_index": 100.0, "wkt": "POLYGON((120.165 30.255,120.170 30.255,120.170 30.260,120.165 30.260,120.165 30.255))"}
+        ]
+      }
+    },
+    "traffic_heat_grid_day": {
+      "tool": "traffic_heat_grid_day",
+      "name": "客流热力－网格－月均天级",
+      "group": "热力",
+      "official_example": "500 米网格指数 24.32 / 100 / 0 / 36.25（示例）",
+      "default_params": {"ds": "202609", "type": "aoi", "type_info": "DEMO-AOI-HZ-001", "loc_type": "allday", "scale": 500},
+      "caliber": "网格热力指数用于比较空间高低，不是人数或占比；网格大小支持 100/500/1000 米。",
+      "confidence": 0.62,
+      "data": {
+        "scale_m": 500,
+        "loc_type": "allday",
+        "grid_count": 4,
+        "indices": [24.32, 100.0, 0.0, 36.25],
+        "grids": [
+          {"grid_id": "g1", "heat_index": 24.32, "wkt": "POLYGON((120.160 30.250,120.165 30.250,120.165 30.255,120.160 30.255,120.160 30.250))"},
+          {"grid_id": "g2", "heat_index": 100.0, "wkt": "POLYGON((120.165 30.250,120.170 30.250,120.170 30.255,120.165 30.255,120.165 30.250))"},
+          {"grid_id": "g3", "heat_index": 0.0, "wkt": "POLYGON((120.160 30.255,120.165 30.255,120.165 30.260,120.160 30.260,120.160 30.255))"},
+          {"grid_id": "g4", "heat_index": 36.25, "wkt": "POLYGON((120.165 30.255,120.170 30.255,120.170 30.260,120.165 30.260,120.165 30.255))"}
+        ]
+      }
+    },
+    "traffic_heat_grid_hour": {
+      "tool": "traffic_heat_grid_hour",
+      "name": "客流热力－网格－月均小时级",
+      "group": "热力",
+      "official_example": "4 个网格 18 点热力指数 48.88 / 96.63 / 23.75 / 49.37（示例）",
+      "default_params": {"ds": "202609", "type": "aoi", "type_info": "DEMO-AOI-HZ-001", "loc_type": "weekend", "scale": 500, "hours": [18]},
+      "caliber": "网格热力指数用于比较空间高低，不是人数或占比；分时结果按小时分组（本例展示 18 点），网格大小支持 100/500/1000 米。",
+      "confidence": 0.62,
+      "data": {
+        "scale_m": 500,
+        "loc_type": "weekend",
+        "hour": 18,
+        "grid_count": 4,
+        "indices": [48.88, 96.63, 23.75, 49.37],
+        "grids": [
+          {"grid_id": "g1", "heat_index": 48.88, "wkt": "POLYGON((120.160 30.250,120.165 30.250,120.165 30.255,120.160 30.255,120.160 30.250))"},
+          {"grid_id": "g2", "heat_index": 96.63, "wkt": "POLYGON((120.165 30.250,120.170 30.250,120.170 30.255,120.165 30.255,120.165 30.250))"},
+          {"grid_id": "g3", "heat_index": 23.75, "wkt": "POLYGON((120.160 30.255,120.165 30.255,120.165 30.260,120.160 30.260,120.160 30.255))"},
+          {"grid_id": "g4", "heat_index": 49.37, "wkt": "POLYGON((120.165 30.255,120.170 30.255,120.170 30.260,120.165 30.260,120.165 30.255))"}
+        ]
+      }
+    },
+    "poi_count_region": {
+      "tool": "poi_count_region",
+      "name": "点位数量－区域－月级",
+      "group": "POI",
+      "official_example": "2026年9月杭州某商场 500 米内购物中心类别 14 条点位（示例，含商场分区）",
+      "default_params": {"ds": "202609", "type": "aoi", "type_info": "DEMO-AOI-HZ-001", "category": "购物中心", "radius_m": 500},
+      "caliber": "POI 数量统计的是点位记录，可能包含商场分区，不等同于独立门店数量；行政区品牌查询仅支持城市或区县。",
+      "confidence": 0.72,
+      "data": {
+        "count": 14,
+        "selected_category": "购物中心",
+        "counts_by_category": {"购物中心": 14, "茶饮": 14, "咖啡": 11},
+        "radius_m": 500,
+        "note": "POI 数量统计的是点位记录，可能包含商场分区，不等同于独立门店数。"
+      }
+    },
+    "poi_detail_region": {
+      "tool": "poi_detail_region",
+      "name": "点位明细－区域－月级",
+      "group": "POI",
+      "official_example": "与同条件数量查询一致，返回 14 条点位明细（示例）",
+      "default_params": {"ds": "202609", "type": "aoi", "type_info": "DEMO-AOI-HZ-001", "category": "购物中心", "radius_m": 500},
+      "caliber": "POI 明细为点位对象数组，与同条件数量查询一致；名称/地址已匿名化，仅用于原型演示；POI 记录可能包含商场分区，不等同于独立门店数。",
+      "confidence": 0.7,
+      "data": {
+        "count": 14,
+        "selected_category": "购物中心",
+        "items": [
+          {"poi_id": "DEMO-POI-001", "poi_name": "示例点位-购物中心-01（匿名）", "category_name": "购物中心", "distance_m": 85, "lng": 120.1668, "lat": 30.2552, "poi_addr": "示例地址（已匿名）"},
+          {"poi_id": "DEMO-POI-002", "poi_name": "示例点位-购物中心-02（匿名）", "category_name": "购物中心", "distance_m": 120, "lng": 120.1672, "lat": 30.2558, "poi_addr": "示例地址（已匿名）"},
+          {"poi_id": "DEMO-POI-003", "poi_name": "示例点位-购物中心-03（匿名）", "category_name": "购物中心", "distance_m": 150, "lng": 120.1685, "lat": 30.2562, "poi_addr": "示例地址（已匿名）"},
+          {"poi_id": "DEMO-POI-004", "poi_name": "示例点位-购物中心-04（匿名）", "category_name": "购物中心", "distance_m": 180, "lng": 120.1655, "lat": 30.2568, "poi_addr": "示例地址（已匿名）"},
+          {"poi_id": "DEMO-POI-005", "poi_name": "示例点位-购物中心-05（匿名）", "category_name": "购物中心", "distance_m": 210, "lng": 120.1692, "lat": 30.2551, "poi_addr": "示例地址（已匿名）"},
+          {"poi_id": "DEMO-POI-006", "poi_name": "示例点位-购物中心-06（匿名）", "category_name": "购物中心", "distance_m": 240, "lng": 120.1701, "lat": 30.2569, "poi_addr": "示例地址（已匿名）"},
+          {"poi_id": "DEMO-POI-007", "poi_name": "示例点位-购物中心-07（匿名）", "category_name": "购物中心", "distance_m": 265, "lng": 120.1648, "lat": 30.2546, "poi_addr": "示例地址（已匿名）"},
+          {"poi_id": "DEMO-POI-008", "poi_name": "示例点位-购物中心-08（匿名）", "category_name": "购物中心", "distance_m": 290, "lng": 120.1712, "lat": 30.2542, "poi_addr": "示例地址（已匿名）"},
+          {"poi_id": "DEMO-POI-009", "poi_name": "示例点位-购物中心-09（匿名）", "category_name": "购物中心", "distance_m": 315, "lng": 120.1639, "lat": 30.2576, "poi_addr": "示例地址（已匿名）"},
+          {"poi_id": "DEMO-POI-010", "poi_name": "示例点位-购物中心-10（匿名）", "category_name": "购物中心", "distance_m": 340, "lng": 120.1725, "lat": 30.2578, "poi_addr": "示例地址（已匿名）"},
+          {"poi_id": "DEMO-POI-011", "poi_name": "示例点位-购物中心-11（匿名）", "category_name": "购物中心", "distance_m": 365, "lng": 120.1628, "lat": 30.2535, "poi_addr": "示例地址（已匿名）"},
+          {"poi_id": "DEMO-POI-012", "poi_name": "示例点位-购物中心-12（匿名）", "category_name": "购物中心", "distance_m": 390, "lng": 120.1736, "lat": 30.2561, "poi_addr": "示例地址（已匿名）"},
+          {"poi_id": "DEMO-POI-013", "poi_name": "示例点位-购物中心-13（匿名）", "category_name": "购物中心", "distance_m": 415, "lng": 120.1617, "lat": 30.2583, "poi_addr": "示例地址（已匿名）"},
+          {"poi_id": "DEMO-POI-014", "poi_name": "示例点位-购物中心-14（匿名）", "category_name": "购物中心", "distance_m": 440, "lng": 120.1748, "lat": 30.2547, "poi_addr": "示例地址（已匿名）"}
+        ]
+      }
+    },
+    "reachability_walk": {
+      "tool": "reachability_walk",
+      "name": "步行可达圈",
+      "group": "可达圈",
+      "official_example": "10 分钟步行可达面积 0.8185 平方公里（示例）",
+      "default_params": {"xy": "120.168,30.256", "walk_minutes": 10},
+      "caliber": "可达圈按中心点与出行条件查询，返回可达面积（平方公里）与边界 WKT，不按月份统计。",
+      "confidence": 0.72,
+      "data": {
+        "mode": "walk",
+        "minutes": 10,
+        "area_sqkm": 0.8185,
+        "wkt": "POLYGON((120.1580 30.2500,120.1700 30.2440,120.1800 30.2520,120.1760 30.2640,120.1620 30.2660,120.1580 30.2500))"
+      }
+    },
+    "reachability_drive_ride": {
+      "tool": "reachability_drive_ride",
+      "name": "驾车/骑行可达圈",
+      "group": "可达圈",
+      "official_example": "10 分钟驾车 3.81 平方公里；自行车 12km/h 6.74 平方公里（示例，不能仅按面积判断效率）",
+      "default_params": {"xy": "120.168,30.256", "mode": 1, "walk_minutes": 10, "speed_kmh": 12},
+      "caliber": "可达圈按中心点与出行条件查询，返回可达面积（平方公里）与边界 WKT，不按月份统计；不同出行方式面积不同，不能仅按面积判断效率。",
+      "confidence": 0.7,
+      "data": {
+        "drive": {
+          "minutes": 10,
+          "area_sqkm": 3.81,
+          "wkt": "POLYGON((120.1200 30.2200,120.1680 30.1960,120.2350 30.2350,120.2280 30.3050,120.1600 30.3180,120.1200 30.2200))"
+        },
+        "bike": {
+          "speed_kmh": 12,
+          "minutes": 10,
+          "area_sqkm": 6.74,
+          "wkt": "POLYGON((120.1000 30.2050,120.1680 30.1750,120.2550 30.2250,120.2450 30.3250,120.1550 30.3420,120.1000 30.2050))"
+        },
+        "note": "不能仅按面积判断出行效率。"
+      }
+    }
+  }
+}

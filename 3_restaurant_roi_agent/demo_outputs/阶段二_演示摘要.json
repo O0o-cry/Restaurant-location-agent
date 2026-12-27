@@ -1,0 +1,203 @@
+{
+  "mall": {
+    "state": "REVIEWING",
+    "data_source": "mock",
+    "degraded": false,
+    "site": "HZ-MALL-01",
+    "store_type": "mall",
+    "version_no": 1,
+    "version_status": "pending_confirm",
+    "assumption_set_id": "844e1017-469a-4568-880d-b608688b9313",
+    "engine_version": "2.0.0",
+    "config_version": "2026.12-v1",
+    "revenue": {
+      "optimistic_daily_orders": 312.87,
+      "neutral_daily_orders": 265.14,
+      "pessimistic_daily_orders": 212.11,
+      "optimistic_monthly_revenue": 168949.8,
+      "neutral_monthly_revenue": 143175.6,
+      "pessimistic_monthly_revenue": 114539.4,
+      "location_factor": 1.1784
+    },
+    "finance": {
+      "total_initial": 321050.0,
+      "monthly_net_cashflow": 60351.84,
+      "payback_months": 5.32,
+      "breakeven_daily_orders": 78.51,
+      "budget_gap": 21050.0
+    },
+    "score": {
+      "total_score": 81.69,
+      "verdict": "cautious",
+      "verdict_label": "需谨慎评估"
+    },
+    "sensitivity_items": 7,
+    "counterfactual": {
+      "delta_total_score": 0.69,
+      "delta_payback_months": -0.04,
+      "explanation": "反事实：若直接竞品数量减少 1 家（竞争密度下降），直接竞品数量由 14 条变为 13 条，位置修正系数由 1.1784 变为 1.1843，中性日均单量由 265.14 单变为 266.46 单，月净现金流由 60351.84 元变为 60765.28 元，综合评分由 81.69 分变为 82.38 分，回本周期由 5.32 个月 变为 5.28 个月。"
+    },
+    "tool_calls_used": 8,
+    "transitions": [
+      [
+        "START",
+        "COLLECTING"
+      ],
+      [
+        "COLLECTING",
+        "VALIDATING"
+      ],
+      [
+        "VALIDATING",
+        "LOCATING"
+      ],
+      [
+        "LOCATING",
+        "ESTIMATING"
+      ],
+      [
+        "ESTIMATING",
+        "CALCULATING"
+      ],
+      [
+        "CALCULATING",
+        "REVIEWING"
+      ]
+    ],
+    "report_consistency": {
+      "passed": true,
+      "checked_count": 193,
+      "unique_number_count": 143,
+      "evidence_count": 205,
+      "cited_evidence_id_count": 189,
+      "unmatched": [],
+      "invalid_evidence_ids": [],
+      "allowed_token_count": 729
+    },
+    "dynamic_risks": [
+      "- 一次性投入 321,050 元 [来源:computed] [EV-76E21209] 超过总预算 300,000 元 [来源:user] [EV-3F033FA8]，资金缺口 21,050 元 [来源:computed] [EV-E7AA2CF9]，需补充资金或调整店型/面积。",
+      "- 直接竞品数量为 14 条 [来源:mock] [EV-F8A0E41E]，竞争密度偏高（POI 数量可能包含商场分区，不等同独立门店数）。"
+    ],
+    "calculation": {
+      "engine_version": "2.0.0",
+      "formula_count": 21,
+      "ref_count": 205
+    },
+    "project_id": "8e97ebd9-3295-42b4-bf27-0e3b7cf26a0d",
+    "confirm_without_flag_status": 409,
+    "version_lifecycle": {
+      "v1_confirm": "confirmed",
+      "v2_status_after_confirm": "confirmed",
+      "v2_superseded": [
+        1
+      ],
+      "v2_monthly_rent": 18000.0,
+      "rollback_new_version_no": 3,
+      "versions_after_rollback": [
+        {
+          "version_no": 3,
+          "status": "confirmed"
+        },
+        {
+          "version_no": 2,
+          "status": "archived"
+        },
+        {
+          "version_no": 1,
+          "status": "archived"
+        }
+      ],
+      "rollback_report_consistent": true
+    }
+  },
+  "community": {
+    "state": "REVIEWING",
+    "data_source": "mock",
+    "degraded": false,
+    "site": "HZ-COMM-01",
+    "store_type": "community",
+    "version_no": 1,
+    "version_status": "pending_confirm",
+    "assumption_set_id": "6f4cfc10-8cfd-4039-8dc7-9675e50a20ca",
+    "engine_version": "2.0.0",
+    "config_version": "2026.12-v1",
+    "revenue": {
+      "optimistic_daily_orders": 210.52,
+      "neutral_daily_orders": 178.41,
+      "pessimistic_daily_orders": 142.73,
+      "optimistic_monthly_revenue": 113680.8,
+      "neutral_monthly_revenue": 96341.4,
+      "pessimistic_monthly_revenue": 77074.2,
+      "location_factor": 0.9349
+    },
+    "finance": {
+      "total_initial": 311300.0,
+      "monthly_net_cashflow": 40658.02,
+      "payback_months": 7.66,
+      "breakeven_daily_orders": 56.26,
+      "budget_gap": 11300.0
+    },
+    "score": {
+      "total_score": 63.03,
+      "verdict": "cautious",
+      "verdict_label": "需谨慎评估"
+    },
+    "sensitivity_items": 7,
+    "counterfactual": {
+      "delta_total_score": 0.72,
+      "delta_payback_months": -0.07,
+      "explanation": "反事实：若直接竞品数量减少 1 家（竞争密度下降），直接竞品数量由 5 条变为 4 条，位置修正系数由 0.9349 变为 0.9411，中性日均单量由 178.41 单变为 179.59 单，月净现金流由 40658.02 元变为 41027.58 元，综合评分由 63.03 分变为 63.75 分，回本周期由 7.66 个月 变为 7.59 个月。"
+    },
+    "tool_calls_used": 8,
+    "transitions": [
+      [
+        "START",
+        "COLLECTING"
+      ],
+      [
+        "COLLECTING",
+        "VALIDATING"
+      ],
+      [
+        "VALIDATING",
+        "LOCATING"
+      ],
+      [
+        "LOCATING",
+        "ESTIMATING"
+      ],
+      [
+        "ESTIMATING",
+        "CALCULATING"
+      ],
+      [
+        "CALCULATING",
+        "REVIEWING"
+      ]
+    ],
+    "report_consistency": {
+      "passed": true,
+      "checked_count": 193,
+      "unique_number_count": 148,
+      "evidence_count": 205,
+      "cited_evidence_id_count": 189,
+      "unmatched": [],
+      "invalid_evidence_ids": [],
+      "allowed_token_count": 725
+    },
+    "dynamic_risks": [
+      "- 一次性投入 311,300 元 [来源:computed] [EV-8257CC42] 超过总预算 300,000 元 [来源:user] [EV-BD411BDF]，资金缺口 11,300 元 [来源:computed] [EV-C802EABA]，需补充资金或调整店型/面积。",
+      "- 位置修正系数为 0.9349 [来源:computed] [EV-769E81F0]，低于中性基准，位置条件对营收形成拖累。"
+    ],
+    "calculation": {
+      "engine_version": "2.0.0",
+      "formula_count": 21,
+      "ref_count": 205
+    },
+    "project_id": "74d9a329-4d5c-47d1-977a-b551a31b92d9"
+  },
+  "db_counts": {
+    "audit_logs": 44,
+    "tool_calls": 26
+  }
+}

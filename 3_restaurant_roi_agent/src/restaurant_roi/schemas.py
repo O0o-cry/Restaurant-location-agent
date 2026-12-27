@@ -20,6 +20,7 @@ class ProfileIn(BaseModel):
     involvement: Involvement | None = None
     risk_preference: RiskPreference | None = None
     city: str | None = Field(default=None, max_length=40)
+    business_area: str | None = Field(default=None, max_length=80, description="商圈，如 湖滨商圈")
     category: str | None = Field(default=None, max_length=40)
     brand: str | None = Field(default=None, max_length=100)
     store_type: StoreType | None = None
@@ -178,6 +179,7 @@ class ProjectDetail(BaseModel):
     pending_action: dict[str, Any] | None = None
     scenarios: list[ScenarioOut] = Field(default_factory=list)
     messages: list[ChatMessageOut] = Field(default_factory=list)
+    trace_id: str | None = None
     created_at: datetime
     updated_at: datetime
 

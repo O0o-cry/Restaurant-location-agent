@@ -1,6 +1,6 @@
 # TASK_UNDERSTANDING.md — 餐饮加盟选址与投资测算 Agent
 
-> 版本：v1.0 ｜ 日期：2026-12-26 ｜ 阶段：Phase 1（可演示、可审计、可解释的企业级原型）
+> 版本：v1.1（2026-12-26 阶段一底座完成，阶段二启动）｜ 日期：2026-12-26 ｜ 阶段：Phase 1 完成（v1.0）+ 阶段一可运行底座（v1.1）
 
 ## 1. 任务理解
 
@@ -87,3 +87,23 @@
 3. 报告内全部数字通过一致性校验；篡改任一数字可被检出。
 4. 未确认的应用/覆盖/导出请求被服务端拒绝（409）。
 5. 所有示例数据在 API、UI、报告三处均带「示例/模拟数据」标注。
+
+## 9. 阶段一（可运行底座）补充范围与完成情况
+
+> 目标：把项目从「空框架」推进到「有领域模型、有 SQLite 持久层、有 Mock 位置数据、有可调用 API」的可运行底座；同时不破坏 v1.0 已有 56 项测试与演示链路。
+
+| 交付项 | 实现位置 | 状态 |
+|---|---|---|
+| 领域模型与 Schema：UserProfile / CostAssumptions / SiteCandidate / RevenueRange / Evidence / FormulaItem / CalculationResult / PlanVersion | `3_restaurant_roi_agent/src/restaurant_roi/domain.py` | ✅ |
+| SQLite 持久层：默认 `data/app.db`、WAL + 外键 + busy_timeout、9 类必需表（另保留 3 张 v1.0 表）、`init_db` 脚本与迁移说明 | `db.py`、`models.py`、`scripts/init_db.py`、`docs/PHASE1_FOUNDATION.md` | ✅ |
+| 位置能力统一层：17 项能力 fixtures（仅从官方 HTML 抽取字段/示例，不复制页面）、MockProvider.query、MCPProvider.query 占位、统一结构 `source/tool/params/data/caliber/retrieved_at/confidence` | `location/base.py`、`location/mock_provider.py`、`location/mcp_provider.py`、`data/mock_location_fixtures.json` | ✅ |
+| 7 个最小 API：`GET /health`、`POST /api/projects`、`POST /api/projects/{id}/profile`、`POST /api/projects/{id}/location/query`、`POST /api/projects/{id}/calculate`、`GET /api/projects/{id}/versions`、`POST /api/projects/{id}/versions/{version}/confirm` | `api/routes.py`、`foundation_service.py` | ✅ |
+| trace_id 与审计：请求级 `trace_id`（响应体/响应头），关键调用写 `audit_logs` / `tool_calls`，错误统一 JSON | `trace.py`、`api/app.py`、`audit.py`、`evidence.py` | ✅ |
+| 测试：Schema / SQLite / MockProvider 17 项 / API 全流程，兼容原有 56 项 | `tests/test_phase1_foundation.py`（8 项）；全量 64 passed | ✅ |
+
+阶段一仍属于「原型验证」：默认 Mock 示例数据、成本默认值为示例模板、MCP 真实接入与 Alembic 迁移留待后续；不改变「不代替用户作投资决策」的边界。
+
+## 10. 阶段二启动项（第一优先级：对话流式输出）
+
+- 现状诊断：网页对话不是流式输出**与 Mock 数据无关**。后端 `POST /api/projects/{id}/chat` 在 LangGraph `ainvoke` 完整跑完后一次性返回 `ChatResponse` JSON；前端拿到完整 `reply` 后一次性写入 `st.session_state.last_chat` 并渲染，因此表现为「一股脑蹦出来」。
+- 阶段二首个任务：新增 SSE/流式端点（如 `POST /api/projects/{id}/chat/stream`，事件含 `meta` / `token` / `tool` / `done` / `error`，每事件带 `trace_id`），保留原 JSON 接口；前端改为流式消费并增量渲染；补充流式接口测试与断线/异常回退处理。

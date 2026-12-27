@@ -92,6 +92,12 @@ def load_catalog() -> dict[str, Any]:
     return load_json("capability_catalog.json")
 
 
+def load_mock_fixtures() -> dict[str, Any]:
+    """17 项位置能力的 Mock fixtures（示例/模拟数据，source=mock）。"""
+
+    return load_json("mock_location_fixtures.json")
+
+
 def category_aliases() -> dict[str, str]:
     templates = load_cost_templates()
     mapping: dict[str, str] = {}

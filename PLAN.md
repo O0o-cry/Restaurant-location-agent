@@ -1,14 +1,15 @@
 # PLAN.md — 实施计划（Phase 1：端到端可演示 MVP）
 
-> 日期：2026-12-26 ｜ 当前阶段：Phase 1 ｜ 环境：`agent-restlocation`
+> 日期：2026-12-26 ｜ 当前阶段：Phase 1（v1.0）已完成 → 阶段一可运行底座（v1.1）已完成 → **阶段二进行中** ｜ 环境：`agent-restlocation`
 
 ## 1. 阶段总览
 
 | 阶段 | 目标 | 状态 |
 |---|---|---|
 | Phase 0 | 仓库/环境/云睿能力口径调研，输出 TASK_UNDERSTANDING / ENV_REPORT / PLAN | ✅ 已完成 |
-| **Phase 1（当前）** | **端到端可演示、可审计、可解释的企业级原型**：对话收集、位置预估、确定性测算、画像适配、多方案对比、版本/确认门禁/回退、证据链、报告与数字一致性校验、FastAPI + Streamlit、pytest 验收 | 🔄 进行中 |
-| Phase 2（后续） | 接入真实云睿 MCP / 高德 MCP 凭据与线上 JSON-RPC；接入真实 LLM 抽取与润色；更多城市/品类；公开成本数据抓取与来源存档；Docker 化 | 未开始 |
+| **Phase 1（v1.0）** | **端到端可演示、可审计、可解释的企业级原型**：对话收集、位置预估、确定性测算、画像适配、多方案对比、版本/确认门禁/回退、证据链、报告与数字一致性校验、FastAPI + Streamlit、pytest 验收 | ✅ 已完成（tag v1.0.0，56 项测试） |
+| **阶段一（v1.1，可运行底座）** | 领域模型与 Pydantic Schema、SQLite 持久层（data/app.db / WAL / 外键 / 9 类表）、17 项能力 Mock fixtures + MCPProvider 占位、7 个最小 API + trace_id/审计、Schema/DB/Mock/API 测试 | ✅ 已完成（64 项测试；见 `3_restaurant_roi_agent/docs/PHASE1_FOUNDATION.md`） |
+| **阶段二（当前）** | 对话流式输出（SSE，解决非流式体验）；统一阶段一与 v1.0 两套测算/证据链路；真实云睿 MCP 接入（tool_caller / 鉴权 / 重试）；Alembic 迁移；成本公开来源抓取与快照 | 🔄 进行中（规划与首个任务已明确） |
 | Phase 3（后续） | 权限与多租户、可观测性（OpenTelemetry）、压测、合同条款清单、更强审计导出 | 未开始 |
 
 ## 2. 当前阶段范围与目录结构
@@ -231,3 +232,39 @@ streamlit run frontend/streamlit_app.py               # http://127.0.0.1:8501
 2. 接入真实 LLM（抽取 + 报告润色，带数字一致性校验与审计）；
 3. 公开成本数据抓取与来源快照（URL、抓取时间、原文哈希）；
 4. 更多城市/品类与真实商圈样本校准；Docker 化与部署脚本。
+
+## 13. 阶段一（可运行底座）完成纪要（2026-12-26）
+
+**变更摘要**
+- 领域层：`domain.py` 定义 `UserProfile`、`CostAssumptions`、`SiteCandidate`、`RevenueRange`、`Evidence`、`FormulaItem`、`CalculationResult`、`PlanVersion` 及 7 个 API 的请求/响应模型；外部输入 Pydantic 强校验（`extra="forbid"`）。
+- 持久层：`db.py` 默认 `data/app.db`，启用 WAL、外键、`busy_timeout=5000`，启动自动建表；`models.py` 新增 `user_profiles`、`site_candidates`、`assumption_sets`、`tool_calls`、`calculation_results`，扩展 `plan_versions`/`evidence`/`audit_logs`（双写兼容）；`scripts/init_db.py` 支持 `--reset`；迁移说明见 `docs/PHASE1_FOUNDATION.md`。
+- 位置层：`data/mock_location_fixtures.json` 整理官方 HTML 的 17 项能力示例值；`MockProvider.query` 统一返回 `source=mock`、`tool`、`params`、`data`、`caliber`、`retrieved_at`、`confidence`、`is_sample=true`；`MCPProvider.query` 显式占位（说明 endpoint/token/鉴权位置，不硬编码密钥、不伪造返回）。
+- API 层：`/health`、`POST /api/projects`、`POST /api/projects/{id}/profile`、`POST /api/projects/{id}/location/query`、`POST /api/projects/{id}/calculate`、`GET /api/projects/{id}/versions`、`POST /api/projects/{id}/versions/{version}/confirm`；trace 中间件 + 统一错误 JSON；关键调用写 `audit_logs` / `tool_calls`，查询失败也留痕。
+- 测试：新增 `tests/test_phase1_foundation.py` 8 项，原 56 项全部通过，合计 **64 passed**；`compileall` 通过；`init_db` 生成 12 表（9 必需 + 3 兼容）且 WAL/外键生效；真实 uvicorn + httpx 冒烟走通 7 步闭环（create → profile → 3×location/query → calculate → versions → confirm）。
+
+**运行命令**
+```bash
+cd 3_restaurant_roi_agent
+"D:\softsoft_ware\Anaconda_app\envs\agent-restlocation\python.exe" scripts/init_db.py
+"D:\softsoft_ware\Anaconda_app\envs\agent-restlocation\python.exe" scripts/run_api.py --port 8080
+"D:\softsoft_ware\Anaconda_app\envs\agent-restlocation\python.exe" -m pytest -q
+```
+
+**未解决问题**
+- `MCPProvider.query` 仍未接入真实云睿工具；`get_snapshot` 为 v1.0 归一化适配。
+- 未引入 Alembic；旧库升级需 `--reset` 或手工 ALTER。
+- 阶段一 `foundation_service.compute_financials` 与 v1.0 `finance.compute_plan` 两套测算尚未合并；阶段一端点与旧对话/场景/报告流程并行可用。
+- 旧列表型接口仅响应头带 `X-Trace-Id`（响应体不加字段，保持 v1.0 契约）；7 个端点响应体均带 `trace_id`。
+- Mock fixtures 为固定示例值，按参数做投影与点位标识绑定，但不同点位并非逐项数值不同。
+
+## 14. 阶段二启动计划（2026-12-26 起）
+
+| 优先级 | 任务 | 验收要点 |
+|---|---|---|
+| P0 | 对话流式输出：新增 `POST /api/projects/{id}/chat/stream`（`text/event-stream` / `StreamingResponse`），事件 `meta` → `token`* → `done` / `error`，事件携带 `trace_id`；保留原 `POST /api/projects/{id}/chat` JSON 接口 | curl/httpx 可见分块到达；前端逐段渲染；错误与断线可恢复；原 64 项测试继续通过 |
+| P0 | 前端 `streamlit_app.py` 改为流式消费（`httpx.stream("POST", ...)` 逐行解析 SSE），在流式不可用时自动回退一次性 JSON | 网页对话呈现逐字/逐段输出；无 Mock 时仍流式 |
+| P1 | 统一阶段一数据模型与 v1.0 场景/测算/报告/证据链路（`user_profiles`、`assumption_sets`、`calculation_results`、`tool_calls` 成为唯一事实来源） | 同一输入两套接口结果一致；报告一致性校验通过 |
+| P1 | 真实云睿 MCP 接入：按 `CAPABILITY_TOOL_MAP` 提供 `tool_caller`，配置 `RESTAURANT_MCP_ENDPOINT`/`RESTAURANT_MCP_TOKEN`，实现超时/重试/限流/缓存与 `source=mcp` 证据 | 配置凭据后 `/location/query` 返回 `source=mcp`；无凭据显式回退 Mock 且 `fallback_reason` 可见 |
+| P2 | Alembic 迁移；审计/工具调用查询端点；LLM 抽取/润色（带数字校验）；公开成本来源快照；Docker 化 | 迁移可在线升级；来源可追溯 |
+
+> 非流式根因（已核对代码）：`POST /api/projects/{id}/chat` 返回一次性 JSON（`routes.py` 的 `ChatResponse`；`chat/service.py` 中 `ainvoke` 等待整图完成后返回）；前端 `send_chat` 在响应结束后才把完整 `reply` 写入 `st.session_state.last_chat`。与 Mock 数据无关，也不是“答案预先模拟好”。

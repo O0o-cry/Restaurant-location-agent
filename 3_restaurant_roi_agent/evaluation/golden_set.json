@@ -1,0 +1,274 @@
+{
+  "meta": {
+    "version": "2026.12-v1",
+    "description": "阶段三 golden set：10 个用户画像，覆盖杭州/成都、商场/社区/街边店、不同预算/经验/在店程度/风险偏好；期望区间为验收容差带，不替代确定性引擎计算。",
+    "data_mode": "mock",
+    "notes": [
+      "所有期望投入/回本区间为确定性引擎在 Mock 示例数据下的验收范围，用于发现回归与口径漂移。",
+      "required_risks 为必须出现在报告动态风险提示中的关键词。",
+      "expected_pessimistic_weight 校验风险偏好对三档情景权重的调整：保守型 0.40 > 稳健型 0.25 > 进取型 0.20。"
+    ]
+  },
+  "cases": [
+    {
+      "id": "golden_01_mall_tea_novice",
+      "description": "杭州湖滨商场茶饮 30㎡，预算 15 万，首次开店全职保守型（预算有限新手）",
+      "site_id": "HZ-MALL-01",
+      "profile": {
+        "city": "杭州",
+        "business_area": "湖滨商圈",
+        "category": "tea",
+        "brand": "蜜雪冰城（示例）",
+        "store_type": "mall",
+        "area_sqm": 30,
+        "budget": 150000,
+        "experience": "first_timer",
+        "involvement": "full_time",
+        "risk_preference": "conservative"
+      },
+      "expected": {
+        "state": "REVIEWING",
+        "total_initial_range": [315000, 327000],
+        "payback_range": [5.1, 5.6],
+        "required_risks": ["资金缺口", "竞争密度偏高", "保守型"],
+        "expected_verdict": "cautious",
+        "expected_pessimistic_weight": 0.4,
+        "required_report_focus": ["总投入与资金缺口", "回本周期", "现金流安全垫"]
+      }
+    },
+    {
+      "id": "golden_02_comm_tea_novice",
+      "description": "杭州拱墅社区茶饮 60㎡，预算 30 万，首次开店全职保守型",
+      "site_id": "HZ-COMM-01",
+      "profile": {
+        "city": "杭州",
+        "business_area": "拱墅社区商业",
+        "category": "tea",
+        "brand": "古茗（示例）",
+        "store_type": "community",
+        "area_sqm": 60,
+        "budget": 300000,
+        "experience": "first_timer",
+        "involvement": "full_time",
+        "risk_preference": "conservative"
+      },
+      "expected": {
+        "state": "REVIEWING",
+        "total_initial_range": [305000, 317000],
+        "payback_range": [7.4, 7.9],
+        "required_risks": ["资金缺口", "位置修正系数", "保守型"],
+        "expected_verdict": "cautious",
+        "expected_pessimistic_weight": 0.4,
+        "required_report_focus": ["现金流安全垫", "悲观情景"]
+      }
+    },
+    {
+      "id": "golden_03_street_tea_some",
+      "description": "杭州文三路街边茶饮 40㎡，预算 25 万，有一定经验兼职稳健型",
+      "site_id": "HZ-STREET-01",
+      "profile": {
+        "city": "杭州",
+        "business_area": "文三路商圈",
+        "category": "tea",
+        "brand": "茶百道（示例）",
+        "store_type": "street",
+        "area_sqm": 40,
+        "budget": 250000,
+        "experience": "some",
+        "involvement": "partial",
+        "risk_preference": "balanced"
+      },
+      "expected": {
+        "state": "REVIEWING",
+        "total_initial_range": [272000, 283000],
+        "payback_range": [6.8, 7.35],
+        "required_risks": ["资金缺口", "竞争密度偏高", "位置修正系数"],
+        "expected_verdict": "cautious",
+        "expected_pessimistic_weight": 0.25,
+        "required_report_focus": ["盈亏平衡单量", "位置与竞争诊断"]
+      }
+    },
+    {
+      "id": "golden_04_mall_coffee_exp",
+      "description": "杭州钱江新城商场咖啡 45㎡，预算 50 万，有经验全职稳健型",
+      "site_id": "HZ-MALL-02",
+      "profile": {
+        "city": "杭州",
+        "business_area": "钱江新城",
+        "category": "coffee",
+        "brand": "Manner（示例）",
+        "store_type": "mall",
+        "area_sqm": 45,
+        "budget": 500000,
+        "experience": "experienced",
+        "involvement": "full_time",
+        "risk_preference": "balanced"
+      },
+      "expected": {
+        "state": "REVIEWING",
+        "total_initial_range": [392000, 406000],
+        "payback_range": [7.7, 8.2],
+        "required_risks": ["竞争密度偏高"],
+        "expected_verdict": "recommended",
+        "expected_pessimistic_weight": 0.25,
+        "required_report_focus": ["营收上限（乐观情景）", "盈亏平衡单量", "点位差异"]
+      }
+    },
+    {
+      "id": "golden_05_mall_fastfood_exp",
+      "description": "杭州滨江商场快餐 80㎡，预算 80 万，有经验全职进取型",
+      "site_id": "HZ-MALL-03",
+      "profile": {
+        "city": "杭州",
+        "business_area": "滨江商圈",
+        "category": "fastfood",
+        "brand": "老乡鸡（示例）",
+        "store_type": "mall",
+        "area_sqm": 80,
+        "budget": 800000,
+        "experience": "experienced",
+        "involvement": "full_time",
+        "risk_preference": "aggressive"
+      },
+      "expected": {
+        "state": "REVIEWING",
+        "total_initial_range": [360000, 376000],
+        "payback_range": [6.2, 6.7],
+        "required_risks": ["竞争密度偏高"],
+        "expected_verdict": "recommended",
+        "expected_pessimistic_weight": 0.2,
+        "required_report_focus": ["营收上限（乐观情景）", "点位差异"]
+      }
+    },
+    {
+      "id": "golden_06_cd_mall_hotpot_investor",
+      "description": "成都春熙路商场火锅 150㎡，预算 120 万，有经验托管型稳健型",
+      "site_id": "CD-MALL-01",
+      "profile": {
+        "city": "成都",
+        "business_area": "春熙路商圈",
+        "category": "hotpot",
+        "brand": "小龙坎（示例）",
+        "store_type": "mall",
+        "area_sqm": 150,
+        "budget": 1200000,
+        "experience": "experienced",
+        "involvement": "investor",
+        "risk_preference": "balanced"
+      },
+      "expected": {
+        "state": "REVIEWING",
+        "total_initial_range": [820000, 850000],
+        "payback_range": [12.2, 13.1],
+        "required_risks": ["竞争密度偏高"],
+        "expected_verdict": "recommended",
+        "expected_pessimistic_weight": 0.25,
+        "required_report_focus": ["人工成本", "管理费/托管成本", "回报稳定性"]
+      }
+    },
+    {
+      "id": "golden_07_cd_comm_bakery_novice",
+      "description": "成都高新社区烘焙 50㎡，预算 25 万，首次开店全职保守型",
+      "site_id": "CD-COMM-01",
+      "profile": {
+        "city": "成都",
+        "business_area": "高新社区",
+        "category": "bakery",
+        "brand": "好利来（示例）",
+        "store_type": "community",
+        "area_sqm": 50,
+        "budget": 250000,
+        "experience": "first_timer",
+        "involvement": "full_time",
+        "risk_preference": "conservative"
+      },
+      "expected": {
+        "state": "REVIEWING",
+        "total_initial_range": [320000, 334000],
+        "payback_range": [12.1, 13.0],
+        "required_risks": ["资金缺口", "位置修正系数", "保守型"],
+        "expected_verdict": "cautious",
+        "expected_pessimistic_weight": 0.4,
+        "required_report_focus": ["现金流安全垫", "新手开店避坑清单"]
+      }
+    },
+    {
+      "id": "golden_08_cd_street_snack_some",
+      "description": "成都建设路街边小吃 25㎡，预算 15 万，有一定经验兼职稳健型",
+      "site_id": "CD-STREET-01",
+      "profile": {
+        "city": "成都",
+        "business_area": "建设路商圈",
+        "category": "snack",
+        "brand": "夸父炸串（示例）",
+        "store_type": "street",
+        "area_sqm": 25,
+        "budget": 150000,
+        "experience": "some",
+        "involvement": "partial",
+        "risk_preference": "balanced"
+      },
+      "expected": {
+        "state": "REVIEWING",
+        "total_initial_range": [181000, 192000],
+        "payback_range": [9.8, 10.5],
+        "required_risks": ["资金缺口", "竞争密度偏高"],
+        "expected_verdict": "cautious",
+        "expected_pessimistic_weight": 0.25,
+        "required_report_focus": ["盈亏平衡单量"]
+      }
+    },
+    {
+      "id": "golden_09_mall_tea_rich_investor",
+      "description": "杭州湖滨商场茶饮 30㎡，预算 100 万，有经验托管型进取型（无预算缺口）",
+      "site_id": "HZ-MALL-01",
+      "profile": {
+        "city": "杭州",
+        "business_area": "湖滨商圈",
+        "category": "tea",
+        "brand": "喜茶（示例）",
+        "store_type": "mall",
+        "area_sqm": 30,
+        "budget": 1000000,
+        "experience": "experienced",
+        "involvement": "investor",
+        "risk_preference": "aggressive"
+      },
+      "expected": {
+        "state": "REVIEWING",
+        "total_initial_range": [231000, 242000],
+        "payback_range": [4.1, 4.6],
+        "required_risks": ["竞争密度偏高"],
+        "expected_verdict": "recommended",
+        "expected_pessimistic_weight": 0.2,
+        "required_report_focus": ["管理费/托管成本", "人工成本"]
+      }
+    },
+    {
+      "id": "golden_10_comm_coffee_some",
+      "description": "杭州拱墅社区咖啡 40㎡，预算 40 万，有一定经验全职稳健型",
+      "site_id": "HZ-COMM-01",
+      "profile": {
+        "city": "杭州",
+        "business_area": "拱墅社区商业",
+        "category": "coffee",
+        "brand": "瑞幸（示例）",
+        "store_type": "community",
+        "area_sqm": 40,
+        "budget": 400000,
+        "experience": "some",
+        "involvement": "full_time",
+        "risk_preference": "balanced"
+      },
+      "expected": {
+        "state": "REVIEWING",
+        "total_initial_range": [325000, 338000],
+        "payback_range": [11.1, 11.9],
+        "required_risks": ["位置修正系数"],
+        "expected_verdict": "cautious",
+        "expected_pessimistic_weight": 0.25,
+        "required_report_focus": ["盈亏平衡单量", "中性情景"]
+      }
+    }
+  ]
+}

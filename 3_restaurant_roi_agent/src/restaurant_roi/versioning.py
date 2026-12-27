@@ -128,6 +128,9 @@ def confirm_version(
             superseded.append(other.version_no)
     version.status = "applied"
     version.applied_at = utcnow()
+    version.confirmed = True
+    version.confirmed_at = version.applied_at
+    version.confirmed_by = actor
     pending = project.pending_action_json or {}
     if pending.get("action") == "apply_version" and pending.get("version_id") == version.id:
         project.pending_action_json = None
@@ -224,6 +227,9 @@ def rollback_version(
         result_json=cloned_result,
         note=f"回退自 v{target.version_no}" + (f"：{reason}" if reason else ""),
         applied_at=utcnow(),
+        confirmed=True,
+        confirmed_at=utcnow(),
+        confirmed_by=actor,
     )
     superseded: list[int] = []
     for other in list(scenario.versions):
@@ -255,6 +261,11 @@ def rollback_version(
                 as_of=row.as_of,
                 is_sample=row.is_sample,
                 lineage_json=[mapping.get(pid, pid) for pid in (row.lineage_json or [])],
+                evidence_type=row.evidence_type,
+                source=row.source,
+                tool=row.tool,
+                raw_result_ref=row.raw_result_ref,
+                retrieved_at=row.retrieved_at,
             )
         )
     session.add_all(cloned_rows)

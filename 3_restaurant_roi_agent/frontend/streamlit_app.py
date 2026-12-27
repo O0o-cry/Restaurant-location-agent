@@ -1,48 +1,79 @@
-"""餐饮加盟选址与投资测算 Agent — Streamlit 前端（通过 FastAPI 后端交互）。"""
+"""餐饮加盟选址与投资回报测算 Agent — 阶段三 Streamlit 产品。
+
+约束：前端只通过 FastAPI 交互，不直接访问数据库，不做任何财务计算；所有数字均来自后端
+确定性计算结果与证据库。示例/模拟数据在界面与导出报告中显式标注。
+"""
 
 from __future__ import annotations
 
 import os
 from typing import Any
+from urllib.parse import urlparse
 
-import altair as alt
 import httpx
 import pandas as pd
 import streamlit as st
 
 st.set_page_config(
-    page_title="餐饮加盟选址与投资测算 Agent",
+    page_title="餐饮加盟选址与投资回报测算 Agent",
     page_icon="🍜",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
 DEFAULT_API = os.getenv("RESTAURANT_API_URL", "http://127.0.0.1:8080")
+SAMPLE_PROMPT = "我想在杭州湖滨商圈开一家蜜雪冰城奶茶店，商场店，30 平米，预算 30 万，第一次开店，我自己全职看店，风险保守"
+CATEGORY_OPTIONS = ["tea", "coffee", "fastfood", "bakery", "hotpot", "snack"]
+STORE_OPTIONS = ["mall", "community", "street"]
 EXPERIENCE_OPTIONS = ["first_timer", "some", "experienced"]
 INVOLVEMENT_OPTIONS = ["full_time", "partial", "investor"]
 RISK_OPTIONS = ["conservative", "balanced", "aggressive"]
-STORE_OPTIONS = ["mall", "community", "street"]
-CATEGORY_OPTIONS = ["tea", "coffee", "fastfood", "bakery", "hotpot", "snack"]
+CATEGORY_LABELS = {"tea": "茶饮", "coffee": "咖啡", "fastfood": "快餐", "bakery": "烘焙", "hotpot": "火锅", "snack": "小吃"}
+STORE_LABELS = {"mall": "商场店", "community": "社区店", "street": "街边店"}
 EXPERIENCE_LABELS = {"first_timer": "首次开店（新手）", "some": "有一定经验", "experienced": "资深经营者"}
 INVOLVEMENT_LABELS = {"full_time": "全职在店", "partial": "兼职/部分在店", "investor": "纯投资（托管）"}
 RISK_LABELS = {"conservative": "保守型", "balanced": "稳健型", "aggressive": "进取型"}
-STORE_LABELS = {"mall": "商场店", "community": "社区店", "street": "街边店"}
-CATEGORY_LABELS = {"tea": "茶饮", "coffee": "咖啡", "fastfood": "快餐", "bakery": "烘焙", "hotpot": "火锅", "snack": "小吃"}
-SAMPLE_PROMPT = (
-    "我想在杭州开一家蜜雪冰城奶茶店，商场店，30 平米，预算 30 万，第一次开店，我自己全职看店，风险保守"
-)
+SOURCE_BADGES = {
+    "user": "[来源:user]",
+    "mock": "[来源:mock]",
+    "mcp": "[来源:mcp]",
+    "assumption": "[来源:assumption]",
+    "computed": "[来源:computed]",
+}
+KEY_EVIDENCE = [
+    ("calc.one_time_total", "一次性投入合计"),
+    ("calc.monthly_net_cashflow", "月净现金流"),
+    ("calc.payback_months", "静态回本周期"),
+    ("calc.breakeven_daily_orders", "盈亏平衡日均单量"),
+    ("revenue.scenario.neutral.monthly_revenue", "中性情景月营业额"),
+    ("revenue.risk_weighted_monthly_revenue", "风险偏好加权月营业额"),
+    ("score.total_score", "综合评分"),
+]
 
-if "api_base" not in st.session_state:
-    st.session_state.api_base = DEFAULT_API
-if "flash" not in st.session_state:
-    st.session_state.flash = None
-if "flash_error" not in st.session_state:
-    st.session_state.flash_error = None
-if "last_chat" not in st.session_state:
-    st.session_state.last_chat = None
+DEFAULTS: dict[str, Any] = {
+    "api_base": DEFAULT_API,
+    "project_id": None,
+    "workflow": None,
+    "compare": None,
+    "chat_log": [],
+    "evidence_cache": {},
+    "versions_cache": {},
+    "export_cache": None,
+    "flash": None,
+    "flash_error": False,
+    "sites_cache": [],
+}
+for _key, _value in DEFAULTS.items():
+    if _key not in st.session_state:
+        st.session_state[_key] = _value
 
 
-def api_request(
+def _trust_env(url: str) -> bool:
+    host = (urlparse(url).hostname or "").lower()
+    return host not in {"127.0.0.1", "localhost", "::1"}
+
+
+def api(
     method: str,
     path: str,
     payload: dict[str, Any] | None = None,
@@ -52,12 +83,12 @@ def api_request(
     url = f"{st.session_state.api_base.rstrip('/')}{path}"
     clean_params = {k: v for k, v in (params or {}).items() if v not in (None, "")}
     try:
-        with httpx.Client(timeout=timeout) as client:
+        with httpx.Client(timeout=timeout, trust_env=_trust_env(url)) as client:
             resp = client.request(method, url, json=payload, params=clean_params)
     except httpx.HTTPError as exc:
         return False, None, f"无法连接后端 {st.session_state.api_base}：{exc}"
     if resp.status_code >= 400:
-        message = resp.text[:300]
+        message = resp.text[:400]
         body: Any = None
         try:
             body = resp.json()
@@ -75,901 +106,951 @@ def api_request(
         return True, resp.text, None
 
 
-def set_flash(message: str, error: bool = False) -> None:
-    if error:
-        st.session_state.flash_error = message
-    else:
-        st.session_state.flash = message
+def flash(message: str, error: bool = False) -> None:
+    st.session_state.flash = message
+    st.session_state.flash_error = error
 
 
 def show_flash() -> None:
     if st.session_state.flash:
-        st.success(st.session_state.flash)
-        st.session_state.flash = None
-    if st.session_state.flash_error:
-        st.error(st.session_state.flash_error)
-        st.session_state.flash_error = None
-
-
-def fmt_money(value: Any) -> str:
-    if value is None:
-        return "—"
-    try:
-        return f"{float(value):,.0f} 元"
-    except Exception:  # noqa: BLE001
-        return str(value)
-
-
-def fmt_months(value: Any) -> str:
-    if value is None:
-        return "无法回本"
-    try:
-        return f"{float(value):.1f} 个月"
-    except Exception:  # noqa: BLE001
-        return str(value)
-
-
-def fmt_wan(value: Any) -> str:
-    if value is None:
-        return "—"
-    return f"{float(value) / 10000:,.2f} 万元"
-
-
-def money_wan_input(label: str, value_yuan: float | None, key: str) -> float:
-    default_wan = round((value_yuan or 0) / 10000, 2)
-    return st.number_input(label, min_value=0.1, max_value=10000.0, value=float(default_wan), step=0.5, key=key) * 10000
-
-
-def send_chat(pid: str, message: str, scenario_id: str | None) -> None:
-    ok, data, err = api_request(
-        "POST",
-        f"/api/projects/{pid}/chat",
-        {"message": message, "scenario_id": scenario_id},
-    )
-    if ok:
-        st.session_state.last_chat = data
-        if data.get("scenario_id"):
-            st.session_state.pending_scenario_select = data["scenario_id"]
-    else:
-        set_flash(err or "对话请求失败", error=True)
-    st.rerun()
-
-
-def run_pending(pid: str, confirm: bool) -> None:
-    if confirm:
-        ok, data, err = api_request(
-            "POST", f"/api/projects/{pid}/pending/confirm", {"confirmed": True, "reason": "UI 用户确认"}
-        )
-        if ok:
-            set_flash(f"已执行：{data.get('reply', '操作完成')}")
+        if st.session_state.flash_error:
+            st.error(st.session_state.flash)
         else:
-            set_flash(err or "确认失败", error=True)
+            st.success(st.session_state.flash)
+        st.session_state.flash = None
+
+
+def money(value: Any) -> str:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return "—"
+    return f"{value:,.2f}"
+
+
+def months(value: Any) -> str:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return "当前假设下无法回本"
+    return f"{value:.2f} 个月"
+
+
+def _idx(options: list[str], value: Any) -> int:
+    return options.index(value) if value in options else 0
+
+
+def _badge(source: Any) -> str:
+    return SOURCE_BADGES.get(str(source or ""), f"[来源:{source or '—'}]")
+
+
+def _profile_defaults() -> dict[str, Any]:
+    return {
+        "city": "杭州",
+        "business_area": "湖滨商圈",
+        "category": "tea",
+        "brand": "蜜雪冰城（示例）",
+        "store_type": "mall",
+        "area_sqm": 30.0,
+        "budget": 300000.0,
+        "experience": "first_timer",
+        "involvement": "full_time",
+        "risk_preference": "conservative",
+    }
+
+
+def _profile_from_slots(slots: dict[str, Any] | None) -> dict[str, Any]:
+    base = _profile_defaults()
+    slots = slots or {}
+    for key in base:
+        if slots.get(key) not in (None, ""):
+            base[key] = slots[key]
+    return base
+
+
+def _assistant_summary(body: dict[str, Any]) -> str:
+    state = body.get("state")
+    if body.get("error"):
+        return f"工作流在 {state} 停止：{body['error']}"
+    if body.get("needs_user_input"):
+        return str(body.get("message") or "还需要补充必要信息。")
+    version = body.get("version") or {}
+    if state == "REVIEWING":
+        cons = (body.get("report") or {}).get("consistency") or {}
+        return (
+            f"已生成方案 v{version.get('version_no')}（pending_confirm），"
+            f"报告数字一致性校验：{'通过' if cons.get('passed') else '未通过'}；请到“版本与导出”确认应用。"
+        )
+    if state == "CONFIRMED":
+        return f"版本 v{version.get('version_no')} 已确认并应用。"
+    if state == "ARCHIVED":
+        return f"版本 v{version.get('version_no')} 已归档，历史保留，可回退恢复。"
+    return str(body.get("message") or f"当前状态：{state}")
+
+
+def _load_workflow(project_id: str) -> bool:
+    ok, body, err = api("GET", f"/api/v2/projects/{project_id}/workflow")
+    if not ok:
+        return False
+    st.session_state.workflow = body
+    st.session_state.project_id = project_id
+    return True
+
+
+def _start_workflow(
+    project_id: str,
+    *,
+    overrides: dict[str, Any] | None = None,
+    message: str | None = None,
+    site_id: str | None = None,
+    log_user: bool = False,
+) -> dict[str, Any] | None:
+    payload: dict[str, Any] = {}
+    if overrides:
+        payload["assumptions_override"] = overrides
+    if message:
+        payload["message"] = message
+    if site_id:
+        payload["site_id"] = site_id
+    ok, body, err = api("POST", f"/api/v2/projects/{project_id}/workflow/start", payload)
+    if not ok:
+        flash(err or "工作流启动失败", True)
+        return None
+    st.session_state.project_id = project_id
+    st.session_state.workflow = body
+    st.session_state.evidence_cache = {}
+    st.session_state.export_cache = None
+    if log_user and message:
+        st.session_state.chat_log.append({"role": "user", "content": message})
+    st.session_state.chat_log.append({"role": "assistant", "content": _assistant_summary(body)})
+    return body
+
+
+def _create_from_profile(profile: dict[str, Any], name: str, site_id: str | None = None) -> None:
+    ok, created, err = api("POST", "/api/v2/projects", {"name": name, "profile": profile})
+    if not ok:
+        flash(err or "创建项目失败", True)
+        return
+    pid = created["project_id"]
+    st.session_state.project_id = pid
+    st.session_state.chat_log = []
+    body = _start_workflow(pid, site_id=site_id)
+    if body:
+        flash(f"已创建项目并运行工作流：{body.get('state')}")
+
+
+def _send_message(message: str) -> None:
+    pid = st.session_state.project_id
+    if not pid:
+        flash("请先创建项目", True)
+        return
+    ok, body, err = api("POST", f"/api/v2/projects/{pid}/workflow/message", {"message": message})
+    if not ok:
+        flash(err or "消息发送失败", True)
+        return
+    st.session_state.workflow = body
+    st.session_state.evidence_cache = {}
+    st.session_state.chat_log.append({"role": "user", "content": message})
+    st.session_state.chat_log.append({"role": "assistant", "content": _assistant_summary(body)})
+
+
+def _do_compare(profile: dict[str, Any], candidates: list[dict[str, Any]], name: str = "候选点位对比") -> None:
+    ok, body, err = api("POST", "/api/v2/compare", {"name": name, "profile": profile, "candidates": candidates})
+    if not ok:
+        flash(err or "候选对比失败", True)
+        return
+    st.session_state.compare = body
+    candidates_out = body.get("candidates") or []
+    if candidates_out:
+        pid = candidates_out[0].get("project_id")
+        if pid:
+            _load_workflow(pid)
+    flash("已生成候选点位对比（后端确定性结果）。")
+
+
+def _report_payload(project_id: str, version_no: int) -> dict[str, Any] | None:
+    cache = st.session_state.evidence_cache
+    key = f"{project_id}:{version_no}"
+    if key in cache:
+        return cache[key]
+    ok, body, err = api("GET", f"/api/v2/projects/{project_id}/reports/{version_no}")
+    if not ok:
+        flash(err or "获取报告失败", True)
+        return None
+    cache[key] = body
+    return body
+
+
+def _versions(project_id: str) -> list[dict[str, Any]]:
+    ok, body, err = api("GET", f"/api/v2/projects/{project_id}/versions")
+    if not ok:
+        return []
+    return list(body.get("versions") or [])
+
+
+# ================================================================ 侧边栏
+with st.sidebar:
+    st.title("🍜 开店测算")
+    st.caption("阶段三产品 · 示例/模拟数据 · 不构成投资建议")
+    st.session_state.api_base = st.text_input("后端 API 地址", value=st.session_state.api_base, key="api_base_input")
+    ok_health, health, health_err = api("GET", "/health")
+    if ok_health and isinstance(health, dict):
+        loc = health.get("location") or {}
+        mode = loc.get("data_mode") or "mock"
+        st.success(f"后端在线 · v{health.get('version')} · 数据源：{mode}")
+        if loc.get("provider_requested") == "mcp" and mode == "mock":
+            st.warning("已请求 MCP 但未配置/不可用，按设计显式降级为 Mock（报告标注数据来源降级）")
     else:
-        ok, _, err = api_request("POST", f"/api/projects/{pid}/pending/cancel")
-        set_flash("已取消待确认操作。" if ok else (err or "取消失败"), error=not ok)
-    st.rerun()
+        st.error(health_err or "后端不可用")
+    st.markdown("来源徽标：" + " ".join(SOURCE_BADGES.values()))
 
-
-# ---------------------------------------------------------------- sidebar
-st.sidebar.title("🍜 餐饮加盟投资测算")
-st.sidebar.caption("对话式 · 可审计 · 可解释 · 不构成投资建议")
-
-with st.sidebar.expander("后端连接设置", expanded=False):
-    new_base = st.text_input("FastAPI 地址", value=st.session_state.api_base, key="api_base_input")
-    if st.button("应用地址", key="apply_api_base"):
-        st.session_state.api_base = new_base.strip() or DEFAULT_API
-        st.session_state.pop("project_id", None)
+    with st.form("sidebar_profile_form"):
+        st.subheader("① 结构化画像")
+        sb_city = st.text_input("城市", value="杭州", key="sb_city")
+        sb_area_text = st.text_input("商圈", value="湖滨商圈", key="sb_business_area")
+        sb_category = st.selectbox("品类", CATEGORY_OPTIONS, format_func=lambda x: CATEGORY_LABELS.get(x, x), key="sb_category")
+        sb_brand = st.text_input("品牌（示例）", value="蜜雪冰城（示例）", key="sb_brand")
+        sb_store = st.selectbox("店型", STORE_OPTIONS, format_func=lambda x: STORE_LABELS.get(x, x), key="sb_store")
+        sb_area_sqm = st.number_input("面积（㎡）", min_value=10.0, max_value=5000.0, value=30.0, step=5.0, key="sb_area_sqm")
+        sb_budget = st.number_input("总预算（元）", min_value=10000.0, max_value=1500000.0, value=300000.0, step=10000.0, key="sb_budget")
+        sb_experience = st.selectbox("经营经验", EXPERIENCE_OPTIONS, format_func=lambda x: EXPERIENCE_LABELS.get(x, x), key="sb_experience")
+        sb_involvement = st.selectbox("在店程度", INVOLVEMENT_OPTIONS, format_func=lambda x: INVOLVEMENT_LABELS.get(x, x), key="sb_involvement")
+        sb_risk = st.selectbox("风险偏好", RISK_OPTIONS, format_func=lambda x: RISK_LABELS.get(x, x), key="sb_risk")
+        if not st.session_state.sites_cache:
+            ok_sites, sites_body, _ = api("GET", "/api/meta/sites")
+            if ok_sites and isinstance(sites_body, dict):
+                st.session_state.sites_cache = sites_body.get("sites") or []
+        site_options = ["自动匹配"] + [
+            f"{s.get('site_id')} · {s.get('city', '')} · {STORE_LABELS.get(str(s.get('store_type')), str(s.get('store_type')))} · {s.get('business_area', '')}"
+            for s in st.session_state.sites_cache
+        ]
+        sb_site_choice = st.selectbox("候选点位", site_options, key="sb_site_choice")
+        submitted_profile = st.form_submit_button("用表单创建并测算", type="primary")
+    if submitted_profile:
+        profile = {
+            "city": sb_city,
+            "business_area": sb_area_text,
+            "category": sb_category,
+            "brand": sb_brand,
+            "store_type": sb_store,
+            "area_sqm": float(sb_area_sqm),
+            "budget": float(sb_budget),
+            "experience": sb_experience,
+            "involvement": sb_involvement,
+            "risk_preference": sb_risk,
+        }
+        site_id = None if sb_site_choice == "自动匹配" else str(sb_site_choice).split(" · ")[0]
+        _create_from_profile(profile, f"产品测算·{sb_city}{STORE_LABELS.get(sb_store, sb_store)}", site_id)
         st.rerun()
-    st.caption("启动后端：`python scripts/run_api.py`（默认 8080 端口）")
 
-ok_health, health, err_health = api_request("GET", "/health", timeout=8)
-if not ok_health:
-    st.sidebar.error("后端未连接")
-    st.error(f"无法连接后端：{err_health}\n\n请先在 `3_restaurant_roi_agent` 目录启动：`PYTHONPATH=src python scripts/run_api.py`")
-    st.stop()
-
-loc_info = health.get("location", {})
-st.sidebar.success(f"后端在线 · v{health.get('version')}")
-if loc_info.get("is_sample"):
-    st.sidebar.warning(f"数据模式：{loc_info.get('data_label', '示例/模拟数据')}\n\n示例数据不代表真实查询结果或品牌报价。")
-else:
-    st.sidebar.info(f"数据模式：{loc_info.get('data_label')}；成本模板仍为示例参考。")
-if loc_info.get("fallback_reason"):
-    st.sidebar.caption(f"Provider 降级说明：{loc_info['fallback_reason']}")
-
-ok_projects, projects, err_projects = api_request("GET", "/api/projects")
-projects = projects if ok_projects and isinstance(projects, list) else []
-project_map = {p["id"]: p["name"] for p in projects}
-
-if st.session_state.get("pending_project_select"):
-    st.session_state.project_id = st.session_state.pop("pending_project_select")
-
-if projects:
-    if st.session_state.get("project_id") not in project_map:
-        st.session_state.project_id = projects[0]["id"]
-    st.sidebar.selectbox(
-        "当前项目",
-        options=list(project_map.keys()),
-        format_func=lambda pid: project_map.get(pid, pid),
-        key="project_id",
-    )
-else:
-    st.sidebar.info("还没有项目。可一键加载演示项目，或在下方新建。")
-    st.session_state.pop("project_id", None)
-
-with st.sidebar.expander("➕ 新建项目", expanded=not projects):
-    with st.form("create_project_form"):
-        p_name = st.text_input("项目名称", value="我的开店方案")
-        col_a, col_b = st.columns(2)
-        with col_a:
-            p_city = st.selectbox("城市", ["杭州", "成都"])
-            p_category = st.selectbox("品类", CATEGORY_OPTIONS, format_func=lambda k: CATEGORY_LABELS[k])
-            p_experience = st.selectbox("经营经验", EXPERIENCE_OPTIONS, format_func=lambda k: EXPERIENCE_LABELS[k], index=0)
-        with col_b:
-            p_store = st.selectbox("店型", STORE_OPTIONS, format_func=lambda k: STORE_LABELS[k])
-            p_area = st.number_input("面积（㎡）", min_value=5.0, max_value=5000.0, value=30.0, step=5.0)
-            p_risk = st.selectbox("风险偏好", RISK_OPTIONS, format_func=lambda k: RISK_LABELS[k], index=0)
-        p_budget_wan = st.number_input("总预算（万元）", min_value=1.0, max_value=5000.0, value=30.0, step=1.0)
-        p_involvement = st.selectbox("在店程度", INVOLVEMENT_OPTIONS, format_func=lambda k: INVOLVEMENT_LABELS[k], index=0)
-        submitted = st.form_submit_button("创建项目")
-        if submitted:
-            ok, data, err = api_request(
-                "POST",
-                "/api/projects",
-                {
-                    "name": p_name.strip() or "我的开店方案",
-                    "profile": {
-                        "budget": p_budget_wan * 10000,
-                        "experience": p_experience,
-                        "involvement": p_involvement,
-                        "risk_preference": p_risk,
-                        "city": p_city,
-                        "category": p_category,
-                        "store_type": p_store,
-                        "area_sqm": p_area,
-                    },
-                },
-            )
-            if ok:
-                set_flash("项目已创建。请在「对话测算」里描述你的开店计划。")
-                st.session_state.pending_project_select = data["id"]
+    with st.expander("② 自然语言入口", expanded=False):
+        nl_text = st.text_area("一句话描述开店需求", value=SAMPLE_PROMPT, height=110, key="nl_text")
+        if st.button("发送并开始测算", key="nl_start"):
+            ok, created, err = api("POST", "/api/v2/projects", {"name": "自然语言测算", "profile": {}})
+            if not ok:
+                flash(err or "创建项目失败", True)
             else:
-                set_flash(err or "创建失败", error=True)
-            st.rerun()
+                pid = created["project_id"]
+                st.session_state.project_id = pid
+                st.session_state.chat_log = []
+                _start_workflow(pid, message=nl_text, log_user=True)
+                st.rerun()
 
-if st.sidebar.button("⚡ 一键加载演示项目（商场店 vs 社区店）", key="demo_bootstrap", use_container_width=True):
-    ok, data, err = api_request("POST", "/api/demo/bootstrap")
-    if ok:
-        set_flash(data.get("message", "演示项目已创建"))
-        st.session_state.pending_project_select = data["project_id"]
-    else:
-        set_flash(err or "演示项目创建失败", error=True)
-    st.rerun()
+    st.divider()
+    st.subheader("③ 演示与历史项目")
+    if st.button("一键加载 商场店 vs 社区店 演示", key="demo_compare"):
+        demo_profile = {
+            "city": sb_city,
+            "business_area": sb_area_text,
+            "category": sb_category,
+            "brand": sb_brand,
+            "store_type": "mall",
+            "area_sqm": float(sb_area_sqm),
+            "budget": float(sb_budget),
+            "experience": sb_experience,
+            "involvement": sb_involvement,
+            "risk_preference": sb_risk,
+        }
+        _do_compare(
+            demo_profile,
+            [
+                {"label": "商场店", "store_type": "mall", "site_id": "HZ-MALL-01", "area_sqm": float(sb_area_sqm)},
+                {"label": "社区店", "store_type": "community", "site_id": "HZ-COMM-01", "area_sqm": 60.0},
+            ],
+            name="演示·商场店vs社区店",
+        )
+        st.rerun()
 
-project_id = st.session_state.get("project_id")
-detail: dict[str, Any] = {}
-scenarios: list[dict[str, Any]] = []
-if project_id:
-    ok_detail, detail_data, err_detail = api_request("GET", f"/api/projects/{project_id}")
-    if ok_detail and isinstance(detail_data, dict):
-        detail = detail_data
-        scenarios = detail.get("scenarios", [])
-    else:
-        st.sidebar.error(err_detail or "项目加载失败")
+    ok_list, projects, _ = api("GET", "/api/projects")
+    project_options = []
+    if ok_list and isinstance(projects, list):
+        for p in projects:
+            project_options.append({"id": p.get("id"), "label": f"{p.get('name')} · {str(p.get('id'))[:8]}"})
+    if project_options:
+        chosen = st.selectbox("打开已有项目", project_options, format_func=lambda p: p["label"], key="open_project_select")
+        if st.button("打开项目", key="open_project_btn"):
+            if _load_workflow(chosen["id"]):
+                st.session_state.compare = None
+                st.session_state.chat_log = []
+                flash(f"已打开项目 {chosen['label']}")
+                st.rerun()
+            else:
+                flash("该项目尚无工作流记录，请先运行测算", True)
+                st.rerun()
 
-scenario_map = {s["id"]: s["name"] for s in scenarios}
-if st.session_state.get("pending_scenario_select"):
-    pending_sid = st.session_state.pop("pending_scenario_select")
-    if pending_sid in scenario_map:
-        st.session_state.scenario_id = pending_sid
-if scenarios:
-    if st.session_state.get("scenario_id") not in scenario_map:
-        st.session_state.scenario_id = scenarios[-1]["id"]
-    st.sidebar.selectbox(
-        "当前方案",
-        options=list(scenario_map.keys()),
-        format_func=lambda sid: scenario_map.get(sid, sid),
-        key="scenario_id",
-    )
-    selected_scenario = next((s for s in scenarios if s["id"] == st.session_state.scenario_id), scenarios[-1])
-else:
-    st.session_state.pop("scenario_id", None)
-    selected_scenario = None
-
-if detail:
-    prof = detail.get("profile", {})
-    st.sidebar.markdown("**当前画像**")
-    st.sidebar.caption(
-        f"预算：{fmt_wan(prof.get('budget'))} ｜ 城市：{prof.get('city', '未填写')}\n\n"
-        f"品类：{CATEGORY_LABELS.get(prof.get('category'), prof.get('category', '未填写'))} ｜ 品牌：{prof.get('brand') or '未指定'}\n\n"
-        f"经验：{EXPERIENCE_LABELS.get(prof.get('experience'), '未填写')}\n\n"
-        f"在店：{INVOLVEMENT_LABELS.get(prof.get('involvement'), '未填写')} ｜ 风险：{RISK_LABELS.get(prof.get('risk_preference'), '未填写')}"
-    )
-st.sidebar.divider()
-st.sidebar.caption("位置指数不是精确人数；TGI 不是百分比；POI 数量可能包含商场分区；可达圈不按月统计。")
-
-# ---------------------------------------------------------------- main
+# ================================================================ 主区域
 st.title("餐饮加盟选址与投资回报测算 Agent")
-st.caption("基于位置侧数据 + 公开/输入成本数据，生成可审计的一次性投入、月度成本、营收区间、盈亏平衡、回本周期与敏感性分析。")
-
-if not project_id:
-    st.info("请在左侧「一键加载演示项目」或「新建项目」开始。演示项目会同时生成杭州茶饮商场店与社区店两个方案。")
-    st.stop()
-
+st.caption("位置侧数据（Mock/云睿 MCP 适配） + 确定性财务引擎 + 可追溯证据链 + 受控工作流；示例/模拟数据，不构成投资建议。")
 show_flash()
 
-pending = detail.get("pending_action")
-if pending:
-    st.warning(f"⏳ 待确认操作：{pending.get('prompt', '')}")
-    col_c1, col_c2, col_c3 = st.columns([1, 1, 5])
-    if col_c1.button("✅ 确认执行", key="top_confirm", type="primary"):
-        run_pending(project_id, True)
-    if col_c2.button("取消", key="top_cancel"):
-        run_pending(project_id, False)
+if not st.session_state.project_id:
+    st.info("从左侧开始：填写结构化画像创建测算、用自然语言描述需求，或一键加载“商场店 vs 社区店”演示。")
+    c1, c2, c3 = st.columns(3)
+    c1.markdown("**1. 双入口收集画像**\n\n结构化表单或自然语言；缺失槽位会继续追问，不会猜测后直接计算。")
+    c2.markdown("**2. 位置与确定性测算**\n\n三档营收区间、一次性投入、月度成本、月净现金流、回本周期、盈亏平衡。")
+    c3.markdown("**3. 证据与版本门禁**\n\n每个数字带 evidence_id；确认后才应用；支持参数调整、回退、Markdown/HTML 导出。")
+    st.stop()
 
-tab_chat, tab_params, tab_compare, tab_report, tab_evidence = st.tabs(
-    ["💬 对话测算", "📊 参数与版本", "⚖️ 方案对比", "📄 报告与导出", "🔍 证据与口径"]
+project_id = st.session_state.project_id
+if st.session_state.workflow is None:
+    _load_workflow(project_id)
+workflow = st.session_state.workflow or {}
+if not workflow:
+    st.warning("该项目尚无可展示的工作流结果，请在左侧重新运行测算。")
+    st.stop()
+
+version = workflow.get("version") or {}
+report = workflow.get("report") or {}
+consistency = report.get("consistency") or {}
+state = workflow.get("state") or "—"
+data_source = workflow.get("data_source") or (workflow.get("site") or {}).get("data_mode") or "mock"
+
+h1, h2, h3, h4, h5 = st.columns(5)
+h1.metric("工作流状态", state)
+h2.metric("当前版本", f"v{version.get('version_no')} · {version.get('status')}" if version else "—")
+h3.metric("数据来源", f"{data_source}" + ("（降级）" if workflow.get("data_source_degraded") else ""))
+h4.metric("报告一致性", "通过" if consistency.get("passed") else "未生成/未通过")
+h5.metric("工具调用", f"{workflow.get('tool_calls_used', 0)} / {workflow.get('max_tool_calls', 0)}")
+st.caption(f"项目 ID：`{project_id}` · 数据口径：示例/模拟数据（is_sample=true）· 引擎 {workflow.get('engine_version')} · 配置 {workflow.get('config_version')}")
+if workflow.get("error"):
+    st.error(f"工作流停止于 {state}：{workflow['error']}")
+if workflow.get("data_source_degraded"):
+    st.warning(f"数据来源降级：{workflow.get('degradation_reason') or 'MCP 不可用，已显式降级为 Mock 示例数据'}")
+
+tab_chat, tab_compare, tab_finance, tab_sens, tab_evidence, tab_versions = st.tabs(
+    ["💬 对话与画像", "⚖️ 候选点位对比", "💰 投资测算", "📈 敏感性与风险", "🔎 证据链", "🗂️ 版本与导出"]
 )
 
-# ================================================================ TAB 1 对话
+# ================================================================ TAB 1 对话与画像
 with tab_chat:
-    messages = detail.get("messages", [])
-    if not messages:
-        st.info(
-            "直接用自然语言告诉我：城市、品类品牌、店型面积、预算、经营经验、在店程度、风险偏好。\n\n"
-            f"例如：`{SAMPLE_PROMPT}`"
-        )
-    chat_box = st.container(height=360, border=True)
-    with chat_box:
-        for m in messages[-30:]:
-            role = "user" if m.get("role") == "user" else "assistant"
-            with st.chat_message(role):
-                st.markdown(m.get("content", ""))
-
-    if selected_scenario:
-        summary = {}
-        latest = selected_scenario.get("latest_version")
-        if latest:
-            summary = latest.get("summary") or {}
-        if summary:
-            st.markdown("**当前方案关键指标（最新版本）**")
-            k1, k2, k3, k4 = st.columns(4)
-            k1.metric("一次性总投入", fmt_wan(summary.get("total_initial")), delta=f"预算缺口 {fmt_money(summary.get('budget_gap'))}", delta_color="off")
-            k2.metric("中性月经营净现金流", fmt_money(summary.get("monthly_cashflow")))
-            k3.metric("中性回本周期", fmt_months(summary.get("payback_months")), delta=f"悲观 {fmt_months(summary.get('pessimistic_payback'))}", delta_color="off")
-            k4.metric("综合评分", f"{summary.get('score_total', 0):.1f} 分", delta=summary.get("recommendation_label", ""), delta_color="off")
-            status_label = {"draft": "草稿（未应用）", "applied": "已应用", "superseded": "历史版本"}.get(latest.get("status"), latest.get("status"))
-            st.caption(
-                f"版本 v{latest.get('version_no')} · {status_label} · 位置数据：{summary.get('location_label', '示例/模拟数据')} · 成本模板：示例/模拟数据"
-            )
-
-    st.markdown("**快捷指令**")
-    q1, q2, q3, q4 = st.columns(4)
-    if q1.button("对比方案", key="quick_compare", use_container_width=True):
-        send_chat(project_id, "对比方案", st.session_state.get("scenario_id"))
-    if q2.button("生成报告", key="quick_report", use_container_width=True):
-        send_chat(project_id, "生成报告", st.session_state.get("scenario_id"))
-    if q3.button("应用方案", key="quick_apply", use_container_width=True):
-        send_chat(project_id, "应用方案", st.session_state.get("scenario_id"))
-    if q4.button("再算一个社区店", key="quick_new", use_container_width=True):
-        send_chat(project_id, "再算一个社区店方案，30平米，预算30万", st.session_state.get("scenario_id"))
-
-    last_chat = st.session_state.get("last_chat")
-    if last_chat and last_chat.get("project_id") == project_id:
-        with st.expander("本次对话解析结果（可审计的槽位抽取）", expanded=False):
-            st.json(
-                {
-                    "intent": last_chat.get("intent"),
-                    "method": last_chat.get("method"),
-                    "extracted": last_chat.get("extracted"),
-                    "needs_confirmation": last_chat.get("needs_confirmation"),
-                    "missing_slots": last_chat.get("missing_slots"),
-                }
-            )
-        if last_chat.get("suggestions"):
-            st.caption("建议回复：" + " ｜ ".join(last_chat["suggestions"]))
-
-    prompt = st.chat_input("描述你的开店计划，例如：我想在杭州开一家奶茶店，商场店，30平，预算30万，新手，自己看店，保守")
-    if prompt:
-        send_chat(project_id, prompt, st.session_state.get("scenario_id"))
-
-# ================================================================ TAB 2 参数与版本
-with tab_params:
-    if not selected_scenario:
-        st.info("还没有方案。请在「对话测算」中描述开店计划，或点击左侧「一键加载演示项目」。")
-    else:
-        sid = selected_scenario["id"]
-        ok_v, versions, err_v = api_request("GET", f"/api/projects/{project_id}/scenarios/{sid}/versions")
-        versions = versions if ok_v and isinstance(versions, list) else []
-        current_version = versions[0] if versions else None
-        current_result = None
-        if current_version:
-            ok_vd, vd, err_vd = api_request("GET", f"/api/versions/{current_version['id']}")
-            if ok_vd:
-                current_result = vd.get("result")
-        if err_v:
-            st.error(err_v)
-
-        st.subheader(f"方案：{selected_scenario['name']}")
-        st.caption(
-            f"点位 `{selected_scenario['site_id']}` {selected_scenario.get('site_name', '')} ｜ "
-            f"{selected_scenario['city']} · {STORE_LABELS.get(selected_scenario['store_type'], selected_scenario['store_type'])} · "
-            f"{CATEGORY_LABELS.get(selected_scenario['category'], selected_scenario['category'])} ｜ "
-            f"面积 {selected_scenario['area_sqm']:.0f} ㎡ ｜ 预算 {fmt_wan(selected_scenario['budget'])}"
-        )
-
-        resolved = (current_result or {}).get("inputs", {}).get("resolved", {})
-        ok_sites, sites_data, _ = api_request("GET", "/api/meta/sites")
-        all_sites = sites_data.get("sites", []) if ok_sites and isinstance(sites_data, dict) else []
-        site_options = [s["site_id"] for s in all_sites]
-        site_labels = {s["site_id"]: f"{s['site_id']} · {s['name']}（{STORE_LABELS.get(s['store_type'], s['store_type'])}）" for s in all_sites}
-        if selected_scenario["site_id"] not in site_options:
-            site_options.insert(0, selected_scenario["site_id"])
-            site_labels[selected_scenario["site_id"]] = selected_scenario["site_id"]
-
-        with st.form("scenario_params_form"):
-            st.markdown("**基础信息与点位**")
-            c1, c2, c3, c4 = st.columns(4)
-            with c1:
-                f_site = st.selectbox("候选点位", site_options, index=site_options.index(selected_scenario["site_id"]), format_func=lambda k: site_labels.get(k, k))
-            with c2:
-                f_category = st.selectbox("品类", CATEGORY_OPTIONS, index=CATEGORY_OPTIONS.index(selected_scenario["category"]) if selected_scenario["category"] in CATEGORY_OPTIONS else 0, format_func=lambda k: CATEGORY_LABELS.get(k, k))
-            with c3:
-                f_area = st.number_input("面积（㎡）", min_value=5.0, max_value=5000.0, value=float(selected_scenario["area_sqm"]), step=5.0)
-            with c4:
-                f_budget = money_wan_input("总预算（万元）", selected_scenario["budget"], "param_budget_wan")
-            f_brand = st.text_input("品牌（可选）", value=selected_scenario.get("brand") or "")
-
-            st.markdown("**营收参数（留空即使用模型计算值；修改即覆盖）**")
-            r1, r2, r3, r4 = st.columns(4)
-            with r1:
-                f_ticket = st.number_input("客单价（元）", min_value=1.0, max_value=10000.0, value=float(resolved.get("avg_ticket", 18.0)), step=0.5)
-            with r2:
-                f_conversion = st.number_input("进店率调整系数", min_value=0.1, max_value=3.0, value=float(resolved.get("conversion_adjust", 1.0)), step=0.05)
-            with r3:
-                f_days = st.number_input("月营业天数", min_value=1.0, max_value=31.0, value=float(resolved.get("operating_days_per_month", 30.0)), step=1.0)
-            with r4:
-                f_rent = st.number_input("月房租（元）", min_value=0.0, value=float(resolved.get("monthly_rent", 0.0)), step=500.0)
-
-            st.markdown("**月度成本参数**")
-            m1, m2, m3, m4 = st.columns(4)
-            with m1:
-                f_staff = st.number_input("员工数（人）", min_value=1, max_value=100, value=int(resolved.get("staff_count", 2)), step=1)
-            with m2:
-                f_wage = st.number_input("员工月工资（元/人）", min_value=0.0, value=float(resolved.get("staff_wage", 4500.0)), step=100.0)
-            with m3:
-                f_property = st.number_input("物业费（元/月）", min_value=0.0, value=float(resolved.get("property_fee", 0.0)), step=50.0)
-            with m4:
-                f_utilities = st.number_input("水电燃气（元/月）", min_value=0.0, value=float(resolved.get("utilities_monthly", 0.0)), step=50.0)
-            m5, m6, m7, m8 = st.columns(4)
-            with m5:
-                f_marketing = st.number_input("固定营销（元/月）", min_value=0.0, value=float(resolved.get("marketing_fixed", 0.0)), step=100.0)
-            with m6:
-                f_insurance = st.number_input("保险及杂费（元/月）", min_value=0.0, value=float(resolved.get("insurance_misc", 0.0)), step=50.0)
-            with m7:
-                f_supervisor = st.number_input("督导/巡店费（元/月）", min_value=0.0, value=float(resolved.get("supervisor_fee", 0.0)), step=100.0)
-            with m8:
-                f_brand_fixed = st.number_input("品牌固定管理费（元/月）", min_value=0.0, value=float(resolved.get("brand_fixed_fee", 0.0)), step=100.0)
-            p1, p2, p3, p4 = st.columns(4)
-            with p1:
-                f_cogs_pct = st.number_input("原料成本率（%）", min_value=0.0, max_value=95.0, value=round(float(resolved.get("cogs_ratio", 0.36)) * 100, 1), step=0.5)
-            with p2:
-                f_platform_pct = st.number_input("平台佣金率（%）", min_value=0.0, max_value=50.0, value=round(float(resolved.get("platform_fee_ratio", 0.06)) * 100, 1), step=0.5)
-            with p3:
-                f_royalty_pct = st.number_input("品牌抽成率（%）", min_value=0.0, max_value=50.0, value=round(float(resolved.get("brand_royalty_ratio", 0.05)) * 100, 1), step=0.5)
-            with p4:
-                f_trustee_pct = st.number_input("托管运营费率（%）", min_value=0.0, max_value=50.0, value=round(float(resolved.get("trustee_fee_ratio", 0.0)) * 100, 1), step=0.5)
-
-            st.markdown("**一次性投入参数（可覆盖）**")
-            o1, o2, o3, o4 = st.columns(4)
-            with o1:
-                f_franchise = st.number_input("加盟费（元）", min_value=0.0, value=float(resolved.get("franchise_fee", 38000.0)), step=1000.0)
-                f_deposit = st.number_input("品牌保证金（元）", min_value=0.0, value=float(resolved.get("deposit_fee", 10000.0)), step=1000.0)
-            with o2:
-                f_deco_sqm = st.number_input("装修单价（元/㎡）", min_value=0.0, value=float(resolved.get("decoration_per_sqm", 1800.0)), step=50.0)
-                f_equipment = st.number_input("设备设施（元）", min_value=0.0, value=float(resolved.get("equipment", 60000.0)), step=1000.0)
-            with o3:
-                f_first_stock = st.number_input("首批原料（元）", min_value=0.0, value=float(resolved.get("first_stock", 15000.0)), step=1000.0)
-                f_opening = st.number_input("开业营销（元）", min_value=0.0, value=float(resolved.get("opening_marketing", 10000.0)), step=500.0)
-            with o4:
-                f_license = st.number_input("证照/培训/设计（元）", min_value=0.0, value=float(resolved.get("license_training", 5000.0)), step=500.0)
-                f_rent_dep = st.number_input("房租押金月数", min_value=0.0, max_value=12.0, value=float(resolved.get("rent_deposit_months", 2.0)), step=1.0)
-            f_wc = st.number_input("流动资金预留月数", min_value=0.0, max_value=24.0, value=float(resolved.get("working_capital_months", 3.0)), step=1.0)
-
-            submitted = st.form_submit_button("🧮 试算（生成草稿版本，不覆盖已应用版本）", type="primary")
-            if submitted:
-                patch: dict[str, Any] = {}
-                params: dict[str, Any] = {}
-                if f_site != selected_scenario["site_id"]:
-                    patch["site_id"] = f_site
-                if f_category != selected_scenario["category"]:
-                    patch["category"] = f_category
-                if abs(f_area - selected_scenario["area_sqm"]) > 0.01:
-                    patch["area_sqm"] = f_area
-                if abs(f_budget - selected_scenario["budget"]) > 0.5:
-                    patch["budget"] = f_budget
-                if (f_brand or "") != (selected_scenario.get("brand") or ""):
-                    patch["brand"] = f_brand
-                numeric_pairs = [
-                    ("monthly_rent", f_rent, resolved.get("monthly_rent")),
-                    ("avg_ticket", f_ticket, resolved.get("avg_ticket")),
-                    ("conversion_adjust", f_conversion, resolved.get("conversion_adjust")),
-                    ("operating_days_per_month", f_days, resolved.get("operating_days_per_month")),
-                    ("staff_count", int(f_staff), resolved.get("staff_count")),
-                    ("staff_wage", f_wage, resolved.get("staff_wage")),
-                    ("property_fee", f_property, resolved.get("property_fee")),
-                    ("utilities_monthly", f_utilities, resolved.get("utilities_monthly")),
-                    ("marketing_fixed", f_marketing, resolved.get("marketing_fixed")),
-                    ("insurance_misc", f_insurance, resolved.get("insurance_misc")),
-                    ("supervisor_fee", f_supervisor, resolved.get("supervisor_fee")),
-                    ("brand_fixed_fee", f_brand_fixed, resolved.get("brand_fixed_fee")),
-                    ("cogs_ratio", f_cogs_pct / 100.0, resolved.get("cogs_ratio")),
-                    ("platform_fee_ratio", f_platform_pct / 100.0, resolved.get("platform_fee_ratio")),
-                    ("brand_royalty_ratio", f_royalty_pct / 100.0, resolved.get("brand_royalty_ratio")),
-                    ("trustee_fee_ratio", f_trustee_pct / 100.0, resolved.get("trustee_fee_ratio")),
-                    ("franchise_fee", f_franchise, resolved.get("franchise_fee")),
-                    ("deposit_fee", f_deposit, resolved.get("deposit_fee")),
-                    ("decoration_per_sqm", f_deco_sqm, resolved.get("decoration_per_sqm")),
-                    ("equipment", f_equipment, resolved.get("equipment")),
-                    ("first_stock", f_first_stock, resolved.get("first_stock")),
-                    ("opening_marketing", f_opening, resolved.get("opening_marketing")),
-                    ("license_training", f_license, resolved.get("license_training")),
-                    ("rent_deposit_months", f_rent_dep, resolved.get("rent_deposit_months")),
-                    ("working_capital_months", f_wc, resolved.get("working_capital_months")),
-                ]
-                for key, value, base in numeric_pairs:
-                    if base is None or abs(float(value) - float(base)) > 1e-6:
-                        params[key] = value
-                if params:
-                    patch["params"] = params
-                if patch:
-                    ok_p, _, err_p = api_request("PATCH", f"/api/projects/{project_id}/scenarios/{sid}", patch)
-                    if not ok_p:
-                        set_flash(err_p or "参数保存失败", error=True)
-                        st.rerun()
-                ok_c, cdata, err_c = api_request("POST", f"/api/projects/{project_id}/scenarios/{sid}/calculate")
-                if ok_c:
-                    vno = cdata["version"]["version_no"]
-                    set_flash(f"试算完成：{'已生成草稿版本 v' + str(vno) if cdata.get('created_new') else '参数未变化，复用当前版本'}")
-                else:
-                    set_flash(err_c or "测算失败", error=True)
+    chat_col, profile_col = st.columns([1.05, 1.0])
+    with chat_col:
+        st.subheader("💬 对话记录")
+        if not st.session_state.chat_log:
+            st.info(f"可以直接描述需求，例如：`{SAMPLE_PROMPT}`")
+        chat_box = st.container(height=330, border=True)
+        with chat_box:
+            for message in st.session_state.chat_log[-30:]:
+                with st.chat_message("user" if message.get("role") == "user" else "assistant"):
+                    st.markdown(message.get("content", ""))
+        if workflow.get("needs_user_input"):
+            st.warning(workflow.get("message") or "还需要补充必要信息")
+            if workflow.get("questions"):
+                st.markdown("**待补充：**\n" + "\n".join(f"- {q}" for q in workflow["questions"]))
+            with st.form("chat_followup_form"):
+                followup = st.text_input("补充信息（自然语言）", value="", key="followup_text")
+                sent = st.form_submit_button("发送补充信息")
+            if sent and followup.strip():
+                _send_message(followup.strip())
                 st.rerun()
-
-        # ---------------- 版本管理 ----------------
-        st.divider()
-        st.subheader("版本历史、确认应用与回退")
-        ack_apply = st.checkbox("我已知悉：应用版本会覆盖当前已应用假设，但历史版本保留、可随时回退", key="ack_apply")
-        ack_rollback = st.checkbox("我已知悉：回退将基于目标版本创建一个新的已应用版本，历史版本全部保留", key="ack_rollback")
-        rollback_reason = st.text_input("回退原因（可选，写入审计日志）", key="rollback_reason_input", max_chars=200)
-
-        if not versions:
-            st.info("当前方案还没有测算版本。修改参数后点击「试算」即可生成草稿版本。")
-        for v in versions[:12]:
-            sv = v.get("summary") or {}
-            status = v.get("status")
-            badge = {"draft": "🟡 草稿", "applied": "🟢 已应用", "superseded": "⚪ 历史版本"}.get(status, status)
-            with st.container(border=True):
-                vc1, vc2, vc3, vc4 = st.columns([3, 2, 2, 3])
-                with vc1:
-                    st.markdown(f"**v{v['version_no']}** ｜ {badge} ｜ 父版本：{('v' + str(v['parent_version_no'])) if v.get('parent_version_no') else '—'}")
-                    st.caption(f"创建：{str(v.get('created_at', ''))[:19]} ｜ {v.get('note') or '—'}")
-                with vc2:
-                    st.caption(f"投入：{fmt_wan(sv.get('total_initial'))}\n\n回本：{fmt_months(sv.get('payback_months'))}")
-                with vc3:
-                    st.caption(f"综合分：{sv.get('score_total', 0):.1f}\n\n盈亏平衡日营收：{fmt_money(sv.get('breakeven_daily_revenue'))}")
-                with vc4:
-                    b1, b2, b3 = st.columns(3)
-                    if b1.button("查看", key=f"view_{v['id']}", use_container_width=True):
-                        st.session_state.view_version_id = v["id"]
-                        st.rerun()
-                    if b2.button("确认应用", key=f"apply_{v['id']}", disabled=(not ack_apply or status == "applied"), use_container_width=True):
-                        ok_a, adata, err_a = api_request("POST", f"/api/versions/{v['id']}/confirm", {"confirmed": True, "reason": "UI 用户确认"})
-                        set_flash(f"✅ 已应用 v{v['version_no']}（历史版本已保留，可回退）" if ok_a else (err_a or "应用失败"), error=not ok_a)
-                        st.rerun()
-                    if b3.button("回退", key=f"rollback_{v['id']}", disabled=(not ack_rollback or status == "applied"), use_container_width=True):
-                        ok_r, rdata, err_r = api_request(
-                            "POST",
-                            f"/api/projects/{project_id}/scenarios/{sid}/rollback",
-                            {"target_version_no": v["version_no"], "confirmed": True, "reason": rollback_reason or None},
-                        )
-                        set_flash(f"✅ 已回退到 v{v['version_no']}，生成新的已应用版本 v{rdata['version']['version_no']}" if ok_r else (err_r or "回退失败"), error=not ok_r)
-                        st.rerun()
-
-        # ---------------- 结果详情 ----------------
-        if versions:
-            view_id = st.session_state.get("view_version_id")
-            if view_id not in {v["id"] for v in versions}:
-                view_id = current_version["id"]
-            ok_vd, vd, err_vd = api_request("GET", f"/api/versions/{view_id}")
-            if ok_vd and vd:
-                result = vd.get("result") or {}
-                st.divider()
-                st.subheader(f"测算明细 · v{vd['version_no']}（{ {'draft': '草稿', 'applied': '已应用', 'superseded': '历史版本'}.get(vd['status'], vd['status']) }）")
-                meta = result.get("meta", {})
-                st.caption(f"引擎版本 {meta.get('engine_version')} ｜ 生成时间 {meta.get('generated_at')} ｜ 数据模式 {meta.get('data_label')} ｜ 证据 {sum((meta.get('evidence_counts') or {}).values())} 条")
-                loc = result.get("location", {})
-                loc_scores = loc.get("location_scores", {})
-                lc1, lc2, lc3, lc4, lc5 = st.columns(5)
-                lc1.metric("位置综合分", f"{loc_scores.get('total', 0):.1f}")
-                lc2.metric("月均天级客流指数", f"{(loc.get('traffic') or {}).get('monthly_day_traffic_index', 0):,.0f}")
-                lc3.metric("1000m 同类 POI", f"{(loc.get('competition') or {}).get('category_poi_count_1000m', 0)} 条")
-                lc4.metric("核心客群 TGI", f"{((loc.get('audience') or [{}])[0].get('tgi', 0)) if loc.get('audience') else 0:.2f}")
-                lc5.metric("步行10分钟可达", f"{(loc.get('reachability') or {}).get('walk_10min_area_sqkm', 0):.2f} km²")
-
-                onetime = result.get("onetime", {})
-                mc = result.get("monthly_costs", {})
-                revenue = result.get("revenue", {})
-                be = result.get("breakeven", {})
-                prof = result.get("profitability", {})
-                scores = result.get("scores", {})
-                persona = result.get("persona", {})
-
-                d1, d2 = st.columns(2)
-                with d1:
-                    st.markdown("**一次性投入表（元）**")
-                    ot_df = pd.DataFrame(onetime.get("items", []))
-                    if not ot_df.empty:
-                        st.dataframe(
-                            ot_df.rename(columns={"key": "key", "label": "项目", "amount": "金额", "is_recoverable": "可回收", "evidence_id": "证据"})[["项目", "金额", "可回收", "证据"]],
-                            use_container_width=True,
-                            hide_index=True,
-                        )
-                    st.caption(
-                        f"一次性总投入 {fmt_money(onetime.get('total'))} ｜ 可回收/可动用 {fmt_money(onetime.get('recoverable'))} ｜ "
-                        f"沉没投入 {fmt_money(onetime.get('sunk'))} ｜ 预算缺口 {fmt_money(result.get('budget', {}).get('gap'))}"
-                    )
-                with d2:
-                    st.markdown("**月度成本结构**")
-                    fx_df = pd.DataFrame(mc.get("fixed_items", []))
-                    vr_df = pd.DataFrame(mc.get("variable_items", []))
-                    if not fx_df.empty:
-                        st.dataframe(
-                            fx_df.rename(columns={"label": "固定成本项目", "amount": "月金额（元）", "evidence_id": "证据"})[["固定成本项目", "月金额（元）", "证据"]],
-                            use_container_width=True,
-                            hide_index=True,
-                        )
-                    if not vr_df.empty:
-                        vr_show = vr_df.copy()
-                        vr_show["占营收比（%）"] = (vr_show["ratio"].astype(float) * 100).round(1)
-                        st.dataframe(
-                            vr_show.rename(columns={"label": "变动成本项目", "evidence_id": "证据"})[["变动成本项目", "占营收比（%）", "证据"]],
-                            use_container_width=True,
-                            hide_index=True,
-                        )
-                    st.caption(
-                        f"月固定现金成本 {fmt_money(mc.get('fixed_cash'))} ｜ 折旧摊销 {fmt_money(mc.get('depreciation'))} ｜ "
-                        f"边际贡献率 {float(mc.get('contribution_margin_ratio', 0)) * 100:.1f}%"
-                    )
-
-                st.markdown("**营收区间与盈亏平衡**")
-                sc_df = pd.DataFrame(result.get("sensitivity", {}).get("scenarios", []))
-                if not sc_df.empty:
-                    show_cols = ["label", "revenue_multiplier", "variable_cost_delta_pp", "fixed_cost_multiplier", "daily_revenue", "monthly_revenue", "monthly_cashflow", "monthly_profit", "payback_months"]
-                    sc_show = sc_df[[c for c in show_cols if c in sc_df.columns]].rename(
-                        columns={
-                            "label": "情景", "revenue_multiplier": "营收乘数", "variable_cost_delta_pp": "变动成本率调整",
-                            "fixed_cost_multiplier": "固定成本乘数", "daily_revenue": "日营收", "monthly_revenue": "月营收",
-                            "monthly_cashflow": "月经营净现金流", "monthly_profit": "月净利润（会计）", "payback_months": "回本周期（月）",
-                        }
-                    )
-                    st.dataframe(sc_show.round(1), use_container_width=True, hide_index=True)
-                b1, b2, b3, b4 = st.columns(4)
-                b1.metric("中性日营收", fmt_money((revenue.get("neutral") or {}).get("daily")))
-                b2.metric("中性月营收", fmt_money((revenue.get("neutral") or {}).get("monthly")))
-                b3.metric("盈亏平衡日营收（会计）", fmt_money(be.get("daily_accounting")))
-                b4.metric("盈亏平衡日均单量", f"{be.get('daily_customers_accounting', 0):.1f} 单/日")
-                st.caption(
-                    f"月固定成本(含折旧) {fmt_money(mc.get('fixed_total'))} ｜ 月净利润(会计) {fmt_money(prof.get('monthly_profit_accounting'))} ｜ "
-                    f"年化ROI {float(prof.get('annual_roi') or 0) * 100:.1f}% ｜ 坪效 {fmt_money(revenue.get('sales_per_sqm_month'))}/㎡/月 ｜ "
-                    f"产能封顶：{'是' if revenue.get('capacity_capped') else '否'}"
-                )
-
-                e1, e2 = st.columns(2)
-                with e1:
-                    st.markdown("**单因素敏感性（对回本周期影响）**")
-                    tor_df = pd.DataFrame(result.get("sensitivity", {}).get("tornado", []))
-                    if not tor_df.empty:
-                        st.dataframe(
-                            tor_df.rename(
-                                columns={
-                                    "label": "因素", "range_label": "变动幅度", "low_payback": "下限回本（月）",
-                                    "high_payback": "上限回本（月）", "impact_months": "影响幅度（月）", "direction": "方向",
-                                }
-                            )[["因素", "变动幅度", "下限回本（月）", "上限回本（月）", "影响幅度（月）", "方向"]].round(1),
-                            use_container_width=True,
-                            hide_index=True,
-                        )
-                with e2:
-                    st.markdown("**评分与风险标记**")
-                    comp_df = pd.DataFrame(scores.get("components", []))
-                    if not comp_df.empty:
-                        st.dataframe(
-                            comp_df.rename(columns={"label": "维度", "weight": "权重", "score": "得分", "weighted": "加权得分"})[["维度", "权重", "得分", "加权得分"]],
-                            use_container_width=True,
-                            hide_index=True,
-                        )
-                    risk_df = pd.DataFrame(result.get("risks", []))
-                    if not risk_df.empty:
-                        st.dataframe(
-                            risk_df.rename(columns={"severity": "级别", "title": "风险点", "message": "提示", "evidence_id": "证据"})[["级别", "风险点", "提示", "证据"]],
-                            use_container_width=True,
-                            hide_index=True,
-                        )
-                st.info(
-                    f"综合评分 {scores.get('total', 0):.1f} 分 → **{scores.get('label', '')}**（{scores.get('disclaimer', '')}）"
-                )
-                rules = persona.get("applied_rules", [])
-                if rules:
-                    st.markdown("**画像适配规则**：" + "；".join(f"{r.get('effect')}（{r.get('evidence_id')}）" for r in rules))
-
-# ================================================================ TAB 3 方案对比
-with tab_compare:
-    if len(scenarios) < 2:
-        st.info("至少需要两个方案才能对比。请在「对话测算」里说「再算一个社区店方案」，或点击左侧「一键加载演示项目」。")
-    else:
-        ok_cmp, comp, err_cmp = api_request("GET", f"/api/projects/{project_id}/compare")
-        if not ok_cmp:
-            st.warning(err_cmp or "对比生成失败（可能部分方案尚未测算）")
-        else:
-            rows = comp.get("rows", [])
-            df = pd.DataFrame(rows)
-            if not df.empty:
-                calc_df = df[df.get("calculated") == True].copy()  # noqa: E712
-                show_cols = {
-                    "scenario_name": "方案", "site_id": "点位", "total_initial": "一次性投入（元）",
-                    "budget_gap": "预算缺口（元）", "neutral_monthly_revenue": "中性月营收（元）",
-                    "monthly_cashflow": "月净现金流（元）", "payback_months": "回本（月）",
-                    "pessimistic_payback": "悲观回本（月）", "score_total": "综合分", "recommendation_label": "判定",
-                }
-                present = [c for c in show_cols if c in df.columns]
-                st.dataframe(
-                    df[present].rename(columns=show_cols).round(1),
-                    use_container_width=True,
-                    hide_index=True,
-                )
-                if not calc_df.empty:
-                    chart_df = calc_df.copy()
-                    chart_df["回本周期"] = chart_df["payback_months"].apply(lambda v: None if pd.isna(v) else float(v))
-                    left, right = st.columns(2)
-                    with left:
-                        melt = chart_df.melt(
-                            id_vars="scenario_name",
-                            value_vars=[c for c in ["total_initial", "monthly_cashflow"] if c in chart_df.columns],
-                            var_name="指标",
-                            value_name="数值",
-                        )
-                        melt["指标"] = melt["指标"].map({"total_initial": "一次性总投入", "monthly_cashflow": "月经营净现金流"})
-                        chart = (
-                            alt.Chart(melt)
-                            .mark_bar()
-                            .encode(x=alt.X("数值:Q", title="元"), y=alt.Y("scenario_name:N", title="方案"), color=alt.Color("指标:N", title="指标"), yOffset="指标:N")
-                            .properties(height=220, title="投入与月净现金流对比（元）")
-                        )
-                        st.altair_chart(chart, use_container_width=True)
-                    with right:
-                        pay_df = chart_df.dropna(subset=["回本周期"])
-                        if not pay_df.empty:
-                            chart2 = (
-                                alt.Chart(pay_df)
-                                .mark_bar()
-                                .encode(
-                                    x=alt.X("scenario_name:N", title="方案"),
-                                    y=alt.Y("回本周期:Q", title="中性回本周期（月）"),
-                                    color=alt.Color("scenario_name:N", legend=None),
-                                )
-                                .properties(height=220, title="中性回本周期（月；空值=无法回本，未显示）")
-                            )
-                            st.altair_chart(chart2, use_container_width=True)
-                    st.markdown("**对比洞察**")
-                    for insight in comp.get("insights", []):
-                        st.markdown(f"- {insight}")
-                st.caption(comp.get("disclaimer", ""))
-
-# ================================================================ TAB 4 报告与导出
-with tab_report:
-    if not selected_scenario:
-        st.info("请先选择方案并完成测算。")
-    else:
-        sid = selected_scenario["id"]
-        ok_v, versions, _ = api_request("GET", f"/api/projects/{project_id}/scenarios/{sid}/versions")
-        versions = versions if ok_v and isinstance(versions, list) else []
-        if not versions:
-            st.info("当前方案还没有测算版本，请先在「对话测算」或「参数与版本」中完成测算。")
-        else:
-            v_options = {v["id"]: v for v in versions}
-            default_vid = (selected_scenario.get("applied_version") or {}).get("id") or versions[0]["id"]
-            if st.session_state.get("report_version_id") not in v_options:
-                st.session_state.report_version_id = default_vid
-            vid = st.selectbox(
-                "选择报告版本",
-                options=list(v_options.keys()),
-                format_func=lambda k: f"v{v_options[k]['version_no']} · { {'draft': '草稿', 'applied': '已应用', 'superseded': '历史版本'}.get(v_options[k]['status'], v_options[k]['status']) }",
-                key="report_version_id",
-            )
-            v_info = v_options[vid]
-            cache_key = f"{project_id}:{sid}:{vid}"
-            col_r1, col_r2 = st.columns([1, 3])
-            if col_r1.button("生成 / 刷新报告预览", key="preview_report_btn", type="primary"):
-                ok_r, rdata, err_r = api_request("GET", f"/api/projects/{project_id}/scenarios/{sid}/report", params={"version_id": vid})
-                if ok_r:
-                    st.session_state.report_cache = {"key": cache_key, "data": rdata}
-                else:
-                    set_flash(err_r or "报告生成失败", error=True)
+        elif state == "COLLECTING":
+            st.info("当前在收集槽位阶段，请在下方输入补充信息。")
+            with st.form("chat_collect_form"):
+                followup = st.text_input("补充信息（自然语言）", value="", key="followup_text_collect")
+                sent = st.form_submit_button("发送")
+            if sent and followup.strip():
+                _send_message(followup.strip())
                 st.rerun()
-            cache = st.session_state.get("report_cache") or {}
-            if cache.get("key") != cache_key or not cache.get("data"):
-                st.info("点击左侧按钮生成报告预览；报告生成后会逐项校验数字与证据库的一致性。")
+        else:
+            st.caption("当前状态已生成方案；继续对话仅在 COLLECTING 阶段用于补齐槽位。可调整右侧画像并重新测算生成新版本。")
+        if workflow.get("message"):
+            st.caption(f"后端消息：{workflow['message']}")
+
+    with profile_col:
+        st.subheader("🧾 画像面板")
+        slots = workflow.get("slots") or {}
+        profile_rows = [
+            ("城市", str(slots.get("city") or "—")),
+            ("商圈", str(slots.get("business_area") or "—")),
+            ("品类", str(CATEGORY_LABELS.get(str(slots.get("category")), slots.get("category") or "—"))),
+            ("品牌", str(slots.get("brand") or "—")),
+            ("店型", str(STORE_LABELS.get(str(slots.get("store_type")), slots.get("store_type") or "—"))),
+            ("面积（㎡）", str(slots.get("area_sqm") if slots.get("area_sqm") is not None else "—")),
+            ("预算（元）", money(slots.get("budget"))),
+            ("经营经验", str(EXPERIENCE_LABELS.get(str(slots.get("experience")), slots.get("experience") or "—"))),
+            ("在店程度", str(INVOLVEMENT_LABELS.get(str(slots.get("involvement")), slots.get("involvement") or "—"))),
+            ("风险偏好", str(RISK_LABELS.get(str(slots.get("risk_preference")), slots.get("risk_preference") or "—"))),
+        ]
+        st.dataframe(pd.DataFrame(profile_rows, columns=["画像维度", "当前值"]), hide_index=True, use_container_width=True)
+        if workflow.get("defaulted_fields"):
+            st.caption("以下字段使用了默认值：" + "、".join(workflow["defaulted_fields"]))
+        focus = (workflow.get("scoring") or {}).get("report_focus") or []
+        if focus:
+            st.markdown("**画像适配的报告重点：** " + " · ".join(f"`{f}`" for f in focus))
+
+        with st.form("profile_edit_form"):
+            st.markdown("**调整画像（生成新版本前需重新测算）**")
+            pf_city = st.text_input("城市", value=str(slots.get("city") or "杭州"), key="pf_city")
+            pf_business = st.text_input("商圈", value=str(slots.get("business_area") or ""), key="pf_business_area")
+            pf_cat = st.selectbox("品类", CATEGORY_OPTIONS, index=_idx(CATEGORY_OPTIONS, slots.get("category")), format_func=lambda x: CATEGORY_LABELS.get(x, x), key="pf_category")
+            pf_brand = st.text_input("品牌（示例）", value=str(slots.get("brand") or ""), key="pf_brand")
+            pf_store = st.selectbox("店型", STORE_OPTIONS, index=_idx(STORE_OPTIONS, slots.get("store_type")), format_func=lambda x: STORE_LABELS.get(x, x), key="pf_store")
+            pf_area = st.number_input("面积（㎡）", min_value=10.0, max_value=5000.0, value=float(slots.get("area_sqm") or 30.0), step=5.0, key="pf_area")
+            pf_budget = st.number_input("总预算（元）", min_value=10000.0, max_value=1500000.0, value=float(slots.get("budget") or 300000.0), step=10000.0, key="pf_budget")
+            pf_exp = st.selectbox("经营经验", EXPERIENCE_OPTIONS, index=_idx(EXPERIENCE_OPTIONS, slots.get("experience")), format_func=lambda x: EXPERIENCE_LABELS.get(x, x), key="pf_experience")
+            pf_inv = st.selectbox("在店程度", INVOLVEMENT_OPTIONS, index=_idx(INVOLVEMENT_OPTIONS, slots.get("involvement")), format_func=lambda x: INVOLVEMENT_LABELS.get(x, x), key="pf_involvement")
+            pf_risk = st.selectbox("风险偏好", RISK_OPTIONS, index=_idx(RISK_OPTIONS, slots.get("risk_preference")), format_func=lambda x: RISK_LABELS.get(x, x), key="pf_risk")
+            save_only = st.form_submit_button("保存画像")
+            save_recalc = st.form_submit_button("保存画像并重新测算（新版本）", type="primary")
+        if save_only or save_recalc:
+            profile_payload = {
+                "city": pf_city,
+                "business_area": pf_business,
+                "category": pf_cat,
+                "brand": pf_brand,
+                "store_type": pf_store,
+                "area_sqm": float(pf_area),
+                "budget": float(pf_budget),
+                "experience": pf_exp,
+                "involvement": pf_inv,
+                "risk_preference": pf_risk,
+            }
+            ok_p, _, err_p = api("POST", f"/api/v2/projects/{project_id}/profile", profile_payload)
+            if not ok_p:
+                flash(err_p or "保存画像失败", True)
+            elif save_recalc:
+                _start_workflow(project_id, message=None)
+                flash("画像已保存并重新测算，生成新版本（需用户确认后应用）。")
             else:
-                report = cache["data"]
-                cons = report.get("consistency", {})
-                if cons.get("passed"):
-                    st.success(
-                        f"数字一致性校验通过：校验 {cons.get('checked_count')} 个数字 token，"
-                        f"注册 {cons.get('registry_count')} 个、静态口径白名单 {cons.get('whitelist_count')} 个，必检指标 {cons.get('required_count')} 项。"
-                    )
-                else:
-                    st.error(f"数字一致性校验未通过：未匹配 {cons.get('unmatched')}；缺失必检 {cons.get('missing_required')}")
-                if report.get("version_status") != "applied":
-                    st.warning("当前版本为草稿：可预览，但不能导出。请到「参数与版本」确认应用后再导出。")
-                if report.get("exported"):
-                    st.info(f"该报告已于 {str(report.get('exported_at'))[:19]} 导出（报告编号 {report.get('id')}）。")
+                flash("画像已保存；已确认版本不会被覆盖，重新测算后才会生成新版本。")
+            st.rerun()
 
-                ack_export = st.checkbox("我已核对报告全文与口径说明，确认导出该版本报告（写入审计日志）", key="ack_export")
-                can_export = report.get("version_status") == "applied" and ack_export
-                c_exp1, c_exp2 = st.columns([1, 3])
-                if c_exp1.button("📥 确认导出 Markdown", key="export_report_btn", disabled=not can_export, type="primary"):
-                    ok_e, edata, err_e = api_request(
-                        "POST",
-                        f"/api/projects/{project_id}/scenarios/{sid}/report/export",
-                        {"confirmed": True, "reason": "UI 用户核对后确认导出"},
-                        params={"version_id": vid},
-                    )
-                    if ok_e:
-                        st.session_state.report_cache = {"key": cache_key, "data": edata}
-                        set_flash("✅ 报告已导出并写入审计日志。")
-                    else:
-                        set_flash(err_e or "导出失败", error=True)
-                    st.rerun()
-                if report.get("exported"):
-                    file_name = f"{selected_scenario['name'].replace(' ', '_')}_v{report.get('version_no')}.md"
-                    c_exp2.download_button(
-                        "下载已导出报告（Markdown）",
-                        data=report.get("content_md", "").encode("utf-8"),
-                        file_name=file_name,
-                        mime="text/markdown",
-                        key="download_report_btn",
-                    )
-                with st.expander("报告全文预览", expanded=True):
-                    st.markdown(report.get("content_md", ""))
-
-# ================================================================ TAB 5 证据与口径
-with tab_evidence:
-    st.subheader("证据链：每个关键数字都可追溯")
-    lv = selected_scenario.get("latest_version") if selected_scenario else None
-    ev_version_options = {"": "全部版本"}
-    if selected_scenario:
-        ok_v, versions, _ = api_request("GET", f"/api/projects/{project_id}/scenarios/{selected_scenario['id']}/versions")
-        if ok_v and isinstance(versions, list):
-            for v in versions:
-                ev_version_options[v["id"]] = f"{selected_scenario['name']} · v{v['version_no']}（{v['status']}）"
-    ec1, ec2, ec3 = st.columns([2, 1.2, 2])
-    with ec1:
-        ev_vid = st.selectbox(
-            "版本",
-            options=list(ev_version_options.keys()),
-            format_func=lambda k: ev_version_options[k],
-            index=list(ev_version_options.keys()).index(lv["id"]) if lv and lv["id"] in ev_version_options else 0,
-            key="evidence_version_filter",
+# ================================================================ TAB 2 候选点位对比
+with tab_compare:
+    st.subheader("⚖️ 候选点位对比：商场店 vs 社区店")
+    st.caption("同一画像下由后端分别运行受控工作流；前端只展示后端结果。示例/模拟数据。")
+    base_slots = workflow.get("slots") or _profile_defaults()
+    cmp_c1, cmp_c2, cmp_c3, cmp_c4 = st.columns(4)
+    cmp_mall_area = cmp_c1.number_input("商场店面积（㎡）", min_value=10.0, max_value=5000.0, value=float(base_slots.get("area_sqm") or 30.0), step=5.0, key="cmp_mall_area")
+    cmp_comm_area = cmp_c2.number_input("社区店面积（㎡）", min_value=10.0, max_value=5000.0, value=60.0, step=5.0, key="cmp_comm_area")
+    cmp_mall_site = cmp_c3.text_input("商场候选点位", value="HZ-MALL-01", key="cmp_mall_site")
+    cmp_comm_site = cmp_c4.text_input("社区候选点位", value="HZ-COMM-01", key="cmp_comm_site")
+    if st.button("按当前画像生成候选点位对比", key="cmp_run"):
+        compare_profile = _profile_from_slots(base_slots)
+        compare_profile["store_type"] = "mall"
+        compare_profile["area_sqm"] = float(cmp_mall_area)
+        _do_compare(
+            compare_profile,
+            [
+                {"label": "商场店", "store_type": "mall", "site_id": cmp_mall_site.strip() or None, "area_sqm": float(cmp_mall_area)},
+                {"label": "社区店", "store_type": "community", "site_id": cmp_comm_site.strip() or None, "area_sqm": float(cmp_comm_area)},
+            ],
+            name="候选点位对比",
         )
-    with ec2:
-        ev_source = st.selectbox("来源类型", ["", "user", "mock", "mcp", "assumption", "computed"], format_func=lambda k: k or "全部", key="evidence_source_filter")
-    with ec3:
-        ev_metric = st.text_input("指标关键字（如 payback / monthly.rent / loc.）", key="evidence_metric_filter")
-    ok_ev, ev_rows, err_ev = api_request(
-        "GET",
-        f"/api/projects/{project_id}/evidence",
-        params={"version_id": ev_vid or None, "source_type": ev_source or None, "metric": ev_metric or None, "limit": 500},
-    )
-    if not ok_ev:
-        st.error(err_ev)
-    else:
-        ev_rows = ev_rows or []
-        st.caption(f"共 {len(ev_rows)} 条证据（最多显示 500 条）")
-        if ev_rows:
-            ev_df = pd.DataFrame(ev_rows)
-            ev_df["value"] = ev_df.apply(lambda r: r["value_num"] if r["value_num"] is not None else r.get("value_text"), axis=1)
-            ev_df["lineage_count"] = ev_df["lineage"].apply(lambda x: len(x) if isinstance(x, list) else 0)
-            show = ev_df.rename(
-                columns={
-                    "evidence_id": "证据编号", "metric": "指标键", "label": "指标", "value": "数值/文本", "unit": "单位",
-                    "source_type": "来源类型", "source_name": "来源", "confidence": "置信度", "as_of": "时间口径",
-                    "is_sample": "示例数据", "lineage_count": "父证据数",
+        st.rerun()
+
+    compare = st.session_state.compare
+    if compare and compare.get("candidates"):
+        rows = compare["candidates"]
+        st.markdown(f"**对比对象：** {compare.get('name', '')} · 配置版本 {compare.get('config_version')} · 数据来源 {compare.get('data_source')} · 示例/模拟数据")
+        table_rows = []
+        for row in rows:
+            loc = row.get("location") or {}
+            rev = row.get("revenue") or {}
+            fin = row.get("finance") or {}
+            score = row.get("score") or {}
+            table_rows.append(
+                {
+                    "候选": row.get("label"),
+                    "店型": row.get("store_type_label"),
+                    "点位": row.get("site_id"),
+                    "面积㎡": row.get("area_sqm"),
+                    "客流指数": loc.get("traffic_index"),
+                    "直接竞品": loc.get("direct_competitors"),
+                    "需求配套": loc.get("demand_support_count"),
+                    "消费等级": loc.get("consumption_level"),
+                    "TGI": loc.get("max_tgi"),
+                    "位置修正": loc.get("location_factor"),
+                    "中性月营收": (rev.get("neutral") or {}).get("monthly_revenue"),
+                    "一次性投入": fin.get("total_initial"),
+                    "月净现金流": fin.get("monthly_net_cashflow"),
+                    "回本周期(月)": fin.get("payback_months"),
+                    "盈亏平衡单量": fin.get("breakeven_daily_orders"),
+                    "综合评分": score.get("total_score"),
+                    "结论": str(score.get("verdict_label") or "—"),
+                    "数据来源": row.get("data_source"),
+                    "一致性": "通过" if row.get("report_consistency_passed") else "未通过",
                 }
-            )[["证据编号", "指标键", "指标", "数值/文本", "单位", "来源类型", "来源", "置信度", "时间口径", "示例数据", "父证据数"]]
-            st.dataframe(show, use_container_width=True, hide_index=True)
-            ev_choice = st.selectbox(
-                "查看证据详情与血缘",
-                options=[r["evidence_id"] for r in ev_rows],
-                format_func=lambda eid: next((f"{eid} · {r['label']}（{r['source_type']}）" for r in ev_rows if r["evidence_id"] == eid), eid),
-                key="evidence_detail_select",
             )
-            if ev_choice:
-                ok_ed, edata, err_ed = api_request("GET", f"/api/evidence/{ev_choice}")
-                if ok_ed and edata:
-                    st.json(
-                        {
-                            "evidence_id": edata["evidence_id"],
-                            "metric": edata["metric"],
-                            "label": edata["label"],
-                            "value_num": edata["value_num"],
-                            "value_text": edata["value_text"],
-                            "unit": edata["unit"],
-                            "source_type": edata["source_type"],
-                            "source_name": edata["source_name"],
-                            "tool_name": edata["tool_name"],
-                            "params": edata["params"],
-                            "caliber": edata["caliber"],
-                            "confidence": edata["confidence"],
-                            "as_of": edata["as_of"],
-                            "is_sample": edata["is_sample"],
-                            "lineage": edata["lineage"],
-                        }
-                    )
-                    lin = edata.get("lineage_records", [])
-                    if lin:
-                        st.markdown("**父级证据（血缘）**")
-                        lin_df = pd.DataFrame(lin)[["evidence_id", "metric", "label", "value_num", "value_text", "unit", "source_type", "source_name", "caliber"]]
-                        st.dataframe(lin_df, use_container_width=True, hide_index=True)
-                else:
-                    st.error(err_ed)
+        st.dataframe(pd.DataFrame(table_rows), hide_index=True, use_container_width=True)
 
-    st.divider()
-    st.subheader("云睿 MCP 能力目录与字段口径")
-    ok_cat, catalog, _ = api_request("GET", "/api/meta/catalog")
-    if ok_cat and catalog:
-        caps = catalog.get("capabilities", [])
-        st.caption(f"共 {len(caps)} 项能力（仅作能力目录/字段口径参考，非官方接口文档）")
-        st.dataframe(
-            pd.DataFrame(caps)[["id", "name", "category", "space", "grain", "description"]].rename(
-                columns={"id": "能力ID", "name": "能力名称", "category": "分类", "space": "空间", "grain": "粒度", "description": "说明"}
-            ),
-            use_container_width=True,
-            hide_index=True,
-        )
-        defs = catalog.get("definitions", {})
-        st.markdown("**核心口径字典**")
-        st.dataframe(pd.DataFrame([{"口径键": k, "定义": v} for k, v in defs.items()]), use_container_width=True, hide_index=True)
-
-    ok_tpl, tpl, _ = api_request("GET", "/api/meta/cost-templates")
-    if ok_tpl and tpl:
-        with st.expander("品类成本模板（示例/模拟数据，非真实报价）", expanded=False):
-            st.warning(tpl.get("meta", {}).get("disclaimer", ""))
-            rows = []
-            for key, cat in tpl.get("categories", {}).items():
-                rows.append(
+        for idx, row in enumerate(rows):
+            rev = row.get("revenue") or {}
+            fin = row.get("finance") or {}
+            score = row.get("score") or {}
+            st.markdown(f"#### {row.get('label')} · {row.get('site_name') or row.get('site_id')}")
+            m1, m2, m3, m4, m5 = st.columns(5)
+            m1.metric("中性月营收", f"{money((rev.get('neutral') or {}).get('monthly_revenue'))} 元")
+            m2.metric("一次性投入", f"{money(fin.get('total_initial'))} 元")
+            m3.metric("月净现金流", f"{money(fin.get('monthly_net_cashflow'))} 元")
+            m4.metric("静态回本", months(fin.get("payback_months")))
+            m5.metric("综合评分", f"{score.get('total_score')} 分 · {score.get('verdict_label')}")
+            with st.expander(f"查看 {row.get('label')} 的位置指标与风险提示"):
+                st.json(
                     {
-                        "品类": cat.get("display_name"),
-                        "客单价（元）": cat.get("avg_ticket"),
-                        "原料率": cat.get("cogs_ratio"),
-                        "商场店基准日营收": cat.get("benchmark_daily_revenue", {}).get("mall"),
-                        "社区店基准日营收": cat.get("benchmark_daily_revenue", {}).get("community"),
-                        "加盟费（元）": cat.get("franchise_fee"),
-                        "设备（元）": cat.get("equipment"),
+                        "location": row.get("location"),
+                        "revenue_interval": {
+                            "optimistic": rev.get("optimistic"),
+                            "neutral": rev.get("neutral"),
+                            "pessimistic": rev.get("pessimistic"),
+                            "risk_weighted_monthly_revenue": rev.get("risk_weighted_monthly_revenue"),
+                        },
+                        "risks": row.get("risks"),
                     }
                 )
-            st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+            if st.button(f"打开 {row.get('label')} 项目继续查看", key=f"open_candidate_{idx}"):
+                if row.get("project_id") and _load_workflow(row["project_id"]):
+                    flash(f"已打开候选项目：{row.get('label')}")
+                    st.rerun()
+        delta = compare.get("deltas") or {}
+        st.markdown("**后端计算的候选差异（候选B - 候选A）**")
+        d1, d2, d3, d4 = st.columns(4)
+        d1.metric("中性月营收差", f"{money(delta.get('neutral_monthly_revenue_diff'))} 元")
+        d2.metric("月净现金流差", f"{money(delta.get('monthly_net_cashflow_diff'))} 元")
+        d3.metric("回本周期差", f"{delta.get('payback_months_diff')} 个月" if delta.get("payback_months_diff") is not None else "—")
+        d4.metric("综合评分差", f"{delta.get('total_score_diff')} 分" if delta.get("total_score_diff") is not None else "—")
+        st.caption(delta.get("definition") or "")
+    else:
+        st.info("尚未生成候选点位对比。点击上方按钮或左侧“一键加载 商场店 vs 社区店 演示”。")
 
-    st.divider()
-    st.subheader("审计日志（最近 100 条）")
-    ok_aud, audits, _ = api_request("GET", f"/api/projects/{project_id}/audit", params={"limit": 100})
-    if ok_aud and audits:
-        aud_df = pd.DataFrame(audits)
-        aud_df["detail"] = aud_df["detail"].apply(lambda d: str(d)[:160])
-        st.dataframe(
-            aud_df.rename(columns={"id": "ID", "created_at": "时间", "actor": "操作者", "action": "动作", "target_type": "对象类型", "target_id": "对象ID", "detail": "详情"})[["时间", "操作者", "动作", "对象类型", "对象ID", "详情"]],
-            use_container_width=True,
-            hide_index=True,
+# ================================================================ TAB 3 投资测算
+with tab_finance:
+    st.subheader("💰 投资测算表（全部来自后端确定性计算）")
+    finance = workflow.get("finance") or {}
+    rev = workflow.get("revenue_estimate") or {}
+    one_time = finance.get("one_time") or {}
+    monthly = finance.get("monthly_cost") or {}
+    cash = finance.get("cashflow") or {}
+    breakeven = finance.get("breakeven") or {}
+    budget = finance.get("budget") or {}
+    if not finance:
+        st.info("当前工作流尚未生成财务测算结果（请先补齐画像或查看错误提示）。")
+    else:
+        k1, k2, k3, k4, k5, k6 = st.columns(6)
+        k1.metric("一次性投入", f"{money(one_time.get('total'))} 元")
+        k2.metric("预算缺口", f"{money(budget.get('gap'))} 元")
+        k3.metric("中性月营收", f"{money((rev.get('neutral') or {}).get('monthly_revenue'))} 元")
+        k4.metric("月净现金流", f"{money(cash.get('monthly_net_cashflow'))} 元")
+        k5.metric("静态回本", months(cash.get("payback_months")))
+        k6.metric("盈亏平衡日均单量", f"{breakeven.get('daily_orders')} 单/日")
+        if not cash.get("payback_available"):
+            st.error(cash.get("payback_message") or "当前假设下无法回本")
+        st.caption(f"引擎版本：{workflow.get('engine_version')} · 配置版本：{workflow.get('config_version')} · 所有金额单位：人民币元（示例/模拟口径）")
+
+        c_left, c_right = st.columns(2)
+        with c_left:
+            st.markdown("**一次性投入明细**")
+            one_rows = [
+                {"项目": item.get("label") or item.get("key"), "金额（元）": item.get("amount")}
+                for item in one_time.get("items", [])
+            ]
+            one_rows.append({"项目": "一次性投入合计", "金额（元）": one_time.get("total")})
+            one_rows.append({"项目": "其中可退保证金/押金", "金额（元）": one_time.get("recoverable_total")})
+            st.dataframe(pd.DataFrame(one_rows), hide_index=True, use_container_width=True)
+            st.caption(f"预算：{money(budget.get('budget'))} 元 · 剩余：{money(budget.get('remaining'))} 元 · 使用率：{budget.get('utilization')}")
+        with c_right:
+            st.markdown("**月度成本明细**")
+            fixed_rows = [
+                {"项目": item.get("label") or item.get("key"), "金额（元/月）": item.get("amount")}
+                for item in monthly.get("fixed_items", [])
+            ]
+            fixed_rows.extend(
+                [
+                    {"项目": "固定成本合计（含折旧摊销）", "金额（元/月）": monthly.get("fixed_total")},
+                    {"项目": "固定现金成本（不含折旧摊销）", "金额（元/月）": monthly.get("fixed_cash_total")},
+                    {"项目": "食材成本", "金额（元/月）": monthly.get("cogs_cost")},
+                    {"项目": "平台佣金", "金额（元/月）": monthly.get("platform_commission")},
+                    {"项目": "变动成本合计", "金额（元/月）": monthly.get("variable_total")},
+                    {"项目": "月度总成本", "金额（元/月）": monthly.get("total_cost")},
+                ]
+            )
+            st.dataframe(pd.DataFrame(fixed_rows), hide_index=True, use_container_width=True)
+            st.caption(f"变动成本率合计：{monthly.get('variable_ratio')} · 边际贡献率：{breakeven.get('contribution_margin_ratio')}")
+
+        st.markdown("**位置侧营收区间（不是精确预测）**")
+        rev_rows = []
+        for s in rev.get("scenarios", []):
+            rev_rows.append(
+                {
+                    "情景": s.get("label"),
+                    "情景系数": s.get("multiplier"),
+                    "日均单量": s.get("daily_orders"),
+                    "日营业额（元）": s.get("daily_revenue"),
+                    "月营业额（元）": s.get("monthly_revenue"),
+                }
+            )
+        st.dataframe(pd.DataFrame(rev_rows), hide_index=True, use_container_width=True)
+        risk_weighted = rev.get("risk_weighted") or {}
+        st.caption(
+            f"{rev.get('disclaimer', '')} 风险偏好（{rev.get('risk_profile')}）情景权重：{rev.get('scenario_weights')}；"
+            f"风险偏好加权月营业额：{money(risk_weighted.get('monthly_revenue'))} 元（仅用于风险展示）。"
         )
 
-st.divider()
-st.caption("免责声明：本原型使用示例/模拟数据与公开/输入成本假设，所有结果仅作测算参考，不构成投资建议，不代替用户作出投资决策。")
+        with st.expander("假设集与来源（不可变假设集，修改参数会生成新版本）", expanded=False):
+            assumptions = workflow.get("assumptions") or {}
+            meta = workflow.get("assumption_meta") or {}
+            sources = meta.get("sources") or {}
+            labels = {
+                "franchise_fee": "加盟费", "deposit": "品牌保证金", "decoration": "装修", "equipment": "设备",
+                "first_stock": "首批原料", "license_training": "证照/培训", "opening_marketing": "开业营销",
+                "transfer_fee": "转让费", "rent_deposit": "房租押金", "working_capital": "流动资金",
+                "monthly_rent": "月租金", "monthly_labor": "月人工", "monthly_utilities": "月水电",
+                "monthly_misc": "月杂费及物业", "monthly_depreciation": "月折旧摊销", "monthly_management_fee": "月管理费",
+                "monthly_marketing": "月营销", "cogs_ratio": "食材成本率", "platform_fee_ratio": "平台佣金率",
+                "avg_ticket": "客单价", "daily_orders": "日均单量", "operating_days": "月营业天数",
+            }
+            a_rows = [
+                {"参数": labels.get(k, k), "字段": k, "值": v, "来源": _badge(sources.get(k, "assumption"))}
+                for k, v in assumptions.items()
+            ]
+            st.dataframe(pd.DataFrame(a_rows), hide_index=True, use_container_width=True)
+            st.caption(f"口径：{meta.get('caliber', '')}")
+            if meta.get("applied_overrides"):
+                st.info(f"本版本显式覆盖参数：{meta['applied_overrides']}（来源标记为 user）")
+            if meta.get("notes"):
+                st.write(" · ".join(str(n) for n in meta["notes"]))
+        with st.expander("计算公式与输入引用（可审计）", expanded=False):
+            formulas = (workflow.get("calculation") or {}).get("formula") or []
+            st.code("\n".join(f"{f.get('key')} = {f.get('expression')} = {f.get('value')}" for f in formulas) or "—", language="text")
+            st.caption(f"CalculationResult 引用证据数：{len((workflow.get('calculation') or {}).get('refs') or {})}")
+
+# ================================================================ TAB 4 敏感性与风险
+with tab_sens:
+    st.subheader("📈 三情景财务、单因子扰动与动态风险提示")
+    scenario_fin = workflow.get("scenario_financials") or []
+    if scenario_fin:
+        st.markdown("**乐观 / 中性 / 悲观 三情景财务结果**")
+        scen_rows = [
+            {
+                "情景": s.get("label"),
+                "情景系数": s.get("multiplier"),
+                "日均单量": s.get("daily_orders"),
+                "月营业额（元）": s.get("monthly_revenue"),
+                "月净现金流（元）": s.get("monthly_net_cashflow"),
+                "月会计利润（元）": s.get("monthly_accounting_profit"),
+                "回本周期": str(s.get("payback_months")) if s.get("payback_available") else str(s.get("payback_message") or "当前假设下无法回本"),
+            }
+            for s in scenario_fin
+        ]
+        st.dataframe(pd.DataFrame(scen_rows), hide_index=True, use_container_width=True)
+    else:
+        st.info("当前版本没有三情景财务结果。")
+
+    sensitivity = workflow.get("sensitivity") or {}
+    items = sensitivity.get("items") or []
+    if items:
+        st.markdown("**单因子扰动（确定性重算，不是概率预测）**")
+        sens_rows = [
+            {
+                "扰动": it.get("label"),
+                "新值": it.get("new_value"),
+                "新月净现金流": it.get("new_monthly_net_cashflow"),
+                "现金流变动": it.get("delta_monthly_net_cashflow"),
+                "新回本周期": str(it.get("new_payback_months")) if it.get("new_payback_available") else "当前假设下无法回本",
+                "回本变动": str(it.get("delta_payback_months") if it.get("delta_payback_months") is not None else "—"),
+                "新评分": it.get("new_total_score"),
+                "评分变动": it.get("delta_total_score"),
+                "解释": it.get("explanation"),
+            }
+            for it in items
+        ]
+        st.dataframe(pd.DataFrame(sens_rows), hide_index=True, use_container_width=True)
+        cf = sensitivity.get("counterfactual") or {}
+        if cf:
+            st.info(cf.get("explanation") or "")
+            c1, c2, c3 = st.columns(3)
+            c1.metric("反事实后评分", f"{cf.get('new_total_score')} 分", delta=f"{cf.get('delta_total_score')} 分")
+            c2.metric("反事实后回本", months(cf.get("new_payback_months")), delta=f"{cf.get('delta_payback_months')} 个月" if cf.get("delta_payback_months") is not None else None)
+            c3.metric("反事实后月净现金流", f"{money(cf.get('new_monthly_net_cashflow'))} 元")
+        st.caption(sensitivity.get("note") or "")
+    else:
+        st.info("当前版本没有敏感性分析结果。")
+
+    st.markdown("**动态风险提示（基于本次测算结果生成）**")
+    risks = report.get("risks") or []
+    if risks:
+        for risk in risks:
+            st.warning(str(risk).lstrip("- ").strip())
+    else:
+        st.info("当前没有触发风险提示；仍请以真实租金合同与实地核验为准。")
+    scoring = workflow.get("scoring") or {}
+    if scoring.get("rationale"):
+        st.markdown("**评分判定依据**")
+        for line in scoring["rationale"]:
+            st.write(f"- {line}")
+    if scoring.get("report_focus"):
+        st.caption("画像适配报告重点：" + " · ".join(scoring["report_focus"]))
+    st.info("以上为辅助测算与动态风险提示，不构成投资建议，不代替用户作出投资决策。")
+
+# ================================================================ TAB 5 证据链
+with tab_evidence:
+    st.subheader("🔎 证据链：点击关键数字展开 evidence_id、来源、工具、参数、口径、时间")
+    version_no = version.get("version_no")
+    if not version_no:
+        st.info("当前尚无版本与证据。请先补齐画像并运行工作流。")
+    else:
+        payload = _report_payload(project_id, int(version_no))
+        if not payload:
+            st.info("尚未取得该版本的报告与证据。")
+        else:
+            evidence_list = payload.get("evidence") or []
+            report_payload = payload.get("report") or {}
+            cons = report_payload.get("consistency") or {}
+            e1, e2, e3, e4 = st.columns(4)
+            e1.metric("数字一致性", "通过" if cons.get("passed") else "未通过")
+            e2.metric("检查数字数", cons.get("checked_count"))
+            e3.metric("引用证据数", cons.get("cited_evidence_id_count"))
+            e4.metric("未匹配数字", len(cons.get("unmatched") or []))
+            st.caption(f"证据总数：{len(evidence_list)} · 来源徽标：" + " ".join(SOURCE_BADGES.values()))
+
+            by_key = {str(ev.get("key")): ev for ev in evidence_list}
+            st.markdown("**关键数字（点击展开证据详情）**")
+            for key, label in KEY_EVIDENCE:
+                ev = by_key.get(key)
+                if not ev:
+                    continue
+                value_text = ev.get("value_text") or money(ev.get("value_num"))
+                unit = ev.get("unit") or ""
+                with st.expander(f"{label}：{value_text} {unit} · {ev.get('evidence_id')} · {_badge(ev.get('source'))}"):
+                    st.markdown(
+                        f"- **evidence_id**：`{ev.get('evidence_id')}`\n"
+                        f"- **指标 key**：`{ev.get('key')}`\n"
+                        f"- **数值**：{value_text} {unit}\n"
+                        f"- **来源**：{_badge(ev.get('source'))}（{ev.get('source')}）\n"
+                        f"- **工具/来源名**：{ev.get('tool') or '—'} / {ev.get('source_name') or '—'}\n"
+                        f"- **口径**：{ev.get('caliber') or '—'}\n"
+                        f"- **时间**：{ev.get('retrieved_at') or ev.get('as_of') or '—'}\n"
+                        f"- **置信度**：{ev.get('confidence')} · 示例数据：{ev.get('is_sample')}\n"
+                        f"- **血缘**：{', '.join(ev.get('lineage') or []) or '—'}"
+                    )
+                    st.json({"params": ev.get("params") or {}, "raw_result_ref": ev.get("raw_result_ref")})
+
+            st.markdown("**全部证据（筛选与展开）**")
+            f1, f2 = st.columns([1, 2])
+            source_filter = f1.multiselect("按来源筛选", ["user", "mock", "mcp", "assumption", "computed"], key="ev_source_filter")
+            keyword = f2.text_input("按指标/标签/口径搜索", value="", key="ev_keyword")
+            filtered = []
+            for ev in evidence_list:
+                if source_filter and ev.get("source") not in source_filter:
+                    continue
+                haystack = f"{ev.get('key')} {ev.get('label')} {ev.get('caliber')} {ev.get('evidence_id')}"
+                if keyword.strip() and keyword.strip().lower() not in haystack.lower():
+                    continue
+                filtered.append(ev)
+            ev_rows = [
+                {
+                    "evidence_id": ev.get("evidence_id"),
+                    "指标": ev.get("label"),
+                    "key": ev.get("key"),
+                    "来源": _badge(ev.get("source")),
+                    "数值": ev.get("value_text") or money(ev.get("value_num")),
+                    "单位": ev.get("unit"),
+                    "工具": str(ev.get("tool") or "—"),
+                    "口径": ev.get("caliber"),
+                    "时间": ev.get("retrieved_at") or ev.get("as_of"),
+                    "置信度": ev.get("confidence"),
+                }
+                for ev in filtered
+            ]
+            st.dataframe(pd.DataFrame(ev_rows), hide_index=True, use_container_width=True)
+            if filtered:
+                ev_by_id = {str(ev.get("evidence_id")): ev for ev in filtered}
+                selected_id = st.selectbox(
+                    "选择证据查看完整字段",
+                    list(ev_by_id.keys()),
+                    format_func=lambda eid: f"{eid} · {ev_by_id[eid].get('label')} · {_badge(ev_by_id[eid].get('source'))}",
+                    key="ev_selected",
+                )
+                ev = ev_by_id[selected_id]
+                st.markdown(
+                    f"**证据详情 `{selected_id}`**：{ev.get('label')} = {ev.get('value_text') or money(ev.get('value_num'))} {ev.get('unit') or ''}  \n"
+                    f"来源 {_badge(ev.get('source'))} · 工具 {ev.get('tool') or '—'} · 时间 {ev.get('retrieved_at') or ev.get('as_of') or '—'} · 置信度 {ev.get('confidence')}  \n"
+                    f"口径：{ev.get('caliber') or '—'}  \n"
+                    f"血缘：{', '.join(ev.get('lineage') or []) or '—'}"
+                )
+                st.json({"evidence_id": ev.get("evidence_id"), "key": ev.get("key"), "params": ev.get("params") or {}, "raw_result_ref": ev.get("raw_result_ref"), "lineage": ev.get("lineage") or []})
+
+# ================================================================ TAB 6 版本与导出
+with tab_versions:
+    st.subheader("🗂️ 版本历史、确认应用、回退与报告导出")
+    versions = _versions(project_id)
+    st.caption("版本状态：draft / pending_confirm / confirmed / archived；未携带 confirmed=true 的确认、归档、回退会被后端拒绝（409）。")
+    if versions:
+        ver_rows = []
+        for v in versions:
+            summary = v.get("result_summary") or {}
+            ver_rows.append(
+                {
+                    "版本": f"v{v.get('version_no')}",
+                    "状态": v.get("status"),
+                    "创建时间": v.get("created_at"),
+                    "确认时间": v.get("confirmed_at"),
+                    "假设集": v.get("assumption_set_id"),
+                    "一次性投入": summary.get("total_initial"),
+                    "月净现金流": summary.get("monthly_net_cashflow"),
+                    "回本周期": str(summary.get("payback_months")) if summary.get("payback_available") else "当前假设下无法回本",
+                    "综合评分": summary.get("total_score"),
+                    "结论": str(summary.get("verdict_label") or "—"),
+                    "报告一致性": str((v.get("report_consistency") or {}).get("passed")),
+                }
+            )
+        st.dataframe(pd.DataFrame(ver_rows), hide_index=True, use_container_width=True)
+
+        if len(versions) >= 2:
+            st.markdown("**版本对比（后端 result_summary）**")
+            nums = [int(v["version_no"]) for v in versions]
+            vc1, vc2 = st.columns(2)
+            left_no = vc1.selectbox("基准版本 A", nums, index=min(1, len(nums) - 1), format_func=lambda n: f"v{n}", key="ver_cmp_a")
+            right_no = vc2.selectbox("对比版本 B", nums, index=0, format_func=lambda n: f"v{n}", key="ver_cmp_b")
+            left = next(v for v in versions if int(v["version_no"]) == int(left_no))
+            right = next(v for v in versions if int(v["version_no"]) == int(right_no))
+            ls = left.get("result_summary") or {}
+            rs = right.get("result_summary") or {}
+            cmp_rows = [
+                {"指标": "状态", f"v{left_no}": str(left.get("status")), f"v{right_no}": str(right.get("status"))},
+                {"指标": "一次性投入（元）", f"v{left_no}": str(ls.get("total_initial")), f"v{right_no}": str(rs.get("total_initial"))},
+                {"指标": "月净现金流（元）", f"v{left_no}": str(ls.get("monthly_net_cashflow")), f"v{right_no}": str(rs.get("monthly_net_cashflow"))},
+                {"指标": "回本周期（月）", f"v{left_no}": str(ls.get("payback_months")) if ls.get("payback_available") else "无法回本", f"v{right_no}": str(rs.get("payback_months")) if rs.get("payback_available") else "无法回本"},
+                {"指标": "综合评分", f"v{left_no}": str(ls.get("total_score")), f"v{right_no}": str(rs.get("total_score"))},
+                {"指标": "结论", f"v{left_no}": str(ls.get("verdict_label")), f"v{right_no}": str(rs.get("verdict_label"))},
+            ]
+            st.dataframe(pd.DataFrame(cmp_rows), hide_index=True, use_container_width=True)
+    else:
+        st.info("尚无版本记录。")
+
+    st.divider()
+    st.markdown("**参数调整并重新计算（生成新版本，不覆盖历史与已确认版本）**")
+    overrides = {}
+    o1, o2, o3, o4, o5, o6 = st.columns(6)
+    ov_rent = o1.number_input("月租金覆盖（0=不覆盖）", min_value=0.0, value=0.0, step=500.0, key="ov_rent")
+    ov_ticket = o2.number_input("客单价覆盖（0=不覆盖）", min_value=0.0, value=0.0, step=1.0, key="ov_ticket")
+    ov_orders = o3.number_input("日均单量覆盖（0=不覆盖）", min_value=0.0, value=0.0, step=5.0, key="ov_orders")
+    ov_labor = o4.number_input("月人工覆盖（0=不覆盖）", min_value=0.0, value=0.0, step=500.0, key="ov_labor")
+    ov_wc = o5.number_input("流动资金覆盖（0=不覆盖）", min_value=0.0, value=0.0, step=5000.0, key="ov_wc")
+    ov_cogs = o6.number_input("食材成本率覆盖（0=不覆盖，例 0.36）", min_value=0.0, max_value=0.95, value=0.0, step=0.01, format="%.2f", key="ov_cogs")
+    for key, value in (("monthly_rent", ov_rent), ("avg_ticket", ov_ticket), ("daily_orders", ov_orders), ("monthly_labor", ov_labor), ("working_capital", ov_wc), ("cogs_ratio", ov_cogs)):
+        if float(value) > 0:
+            overrides[key] = float(value)
+    if st.button("按调整参数重新计算并保存为新版本", type="primary", key="recalc_version"):
+        body = _start_workflow(project_id, overrides=overrides)
+        if body:
+            flash(f"已按参数重新计算，生成新版本 v{(body.get('version') or {}).get('version_no')}（待确认）。")
+        st.rerun()
+
+    st.divider()
+    st.markdown("**确认应用 / 归档 / 回退**")
+    cur_status = version.get("status")
+    b1, b2, b3, b4 = st.columns(4)
+    if cur_status == "pending_confirm":
+        if b1.button("✅ 确认并应用当前版本", type="primary", key="confirm_apply"):
+            ok, res, err = api("POST", f"/api/v2/projects/{project_id}/confirm", {"confirmed": True, "reason": "产品页用户确认"})
+            if not ok:
+                flash(err or "确认失败", True)
+            else:
+                if res.get("workflow"):
+                    st.session_state.workflow = res["workflow"]
+                else:
+                    _load_workflow(project_id)
+                st.session_state.evidence_cache = {}
+                flash(res.get("message") or "版本已确认应用")
+            st.rerun()
+    else:
+        b1.caption(f"当前版本状态：{cur_status}（仅 pending_confirm 可确认）")
+    if cur_status == "confirmed":
+        if b2.button("🗄️ 归档当前已确认版本", key="archive_apply"):
+            ok, res, err = api("POST", f"/api/v2/projects/{project_id}/archive", {"confirmed": True, "reason": "产品页用户归档"})
+            if not ok:
+                flash(err or "归档失败", True)
+            else:
+                if res.get("workflow"):
+                    st.session_state.workflow = res["workflow"]
+                else:
+                    _load_workflow(project_id)
+                flash(res.get("message") or "版本已归档")
+            st.rerun()
+    else:
+        b2.caption("仅 confirmed 版本可归档")
+
+    rollback_choices = [int(v["version_no"]) for v in versions if v.get("status") in ("confirmed", "archived")]
+    if rollback_choices:
+        target_rb = b3.selectbox("回退目标历史版本", rollback_choices, format_func=lambda n: f"v{n}", key="rollback_target")
+        if b4.button(f"⏪ 回退到 v{target_rb}（生成新版本）", key="rollback_apply"):
+            ok, res, err = api(
+                "POST",
+                f"/api/v2/projects/{project_id}/rollback",
+                {"version_ref": str(target_rb), "confirmed": True, "reason": "产品页用户回退"},
+            )
+            if not ok:
+                flash(err or "回退失败", True)
+            else:
+                st.session_state.evidence_cache = {}
+                flash(res.get("message") or "回退完成，已创建新的已确认版本")
+            st.rerun()
+    else:
+        b3.caption("暂无可回退的历史版本")
+
+    st.divider()
+    st.markdown("**报告导出（Markdown / HTML，含候选对比与证据附录）**")
+    export_ver_no = version.get("version_no")
+    if not export_ver_no:
+        st.info("当前版本尚未生成报告，暂不可导出。")
+    else:
+        compare = st.session_state.compare
+        peer_options = [
+            {"id": c.get("project_id"), "label": f"{c.get('label')} · {str(c.get('project_id'))[:8]}"}
+            for c in (compare or {}).get("candidates", [])
+            if c.get("project_id") and c.get("project_id") != project_id
+        ]
+        peer_choice = None
+        if peer_options:
+            peer_choice = st.selectbox("附带候选点位对比（可选）", peer_options, format_func=lambda p: p["label"], key="export_peer")
+        include_compare = bool(peer_choice) and st.checkbox("导出时附带候选点位对比章节", value=True, key="export_include_compare")
+        x1, x2 = st.columns(2)
+        export_req = None
+        if x1.button("⬇️ 生成 Markdown 报告", key="export_md_btn"):
+            export_req = "markdown"
+        if x2.button("⬇️ 生成 HTML 报告", key="export_html_btn"):
+            export_req = "html"
+        if export_req:
+            params = {"format": export_req}
+            if include_compare and peer_choice:
+                params["compare_project_id"] = peer_choice["id"]
+            ok, res, err = api("GET", f"/api/v2/projects/{project_id}/reports/{export_ver_no}/export", params=params)
+            if not ok:
+                flash(err or "导出失败", True)
+            else:
+                st.session_state.export_cache = res
+                flash(f"已生成 {res.get('filename')}（后端导出，证据 {res.get('evidence_count')} 条）")
+            st.rerun()
+        export_cache = st.session_state.export_cache
+        if export_cache:
+            st.success(
+                f"导出文件：{export_cache.get('filename')} · 格式：{export_cache.get('format')} · "
+                f"证据 {export_cache.get('evidence_count')} 条 · 候选对比：{'已包含' if export_cache.get('compare_included') else '未包含'}"
+            )
+            st.download_button(
+                "下载报告",
+                data=str(export_cache.get("content") or ""),
+                file_name=str(export_cache.get("filename") or "report.md"),
+                mime=str(export_cache.get("media_type") or "text/plain"),
+                key="download_export_btn",
+            )
+            st.caption(export_cache.get("disclaimer") or "")
+        with st.expander("预览当前版本 Markdown 报告", expanded=False):
+            st.markdown(report.get("markdown") or "当前版本尚未生成报告。")

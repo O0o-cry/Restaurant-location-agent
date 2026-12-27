@@ -6,6 +6,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 DATA_DIR = PACKAGE_DIR / "data"
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_DB_FILE = PROJECT_ROOT / "data" / "app.db"
+DEFAULT_DB_URL = f"sqlite:///{DEFAULT_DB_FILE.as_posix()}"
 
 
 class Settings(BaseSettings):
@@ -20,7 +23,7 @@ class Settings(BaseSettings):
     version: str = "1.0.0"
     engine_version: str = "1.0.0"
 
-    db_url: str = "sqlite:///./restaurant_roi.db"
+    db_url: str = DEFAULT_DB_URL
 
     location_provider: Literal["mock", "mcp"] = "mock"
     mcp_endpoint: str | None = None

@@ -13,6 +13,20 @@ from restaurant_roi.models import Evidence
 
 SOURCE_TYPES = ("user", "mock", "mcp", "assumption", "computed")
 SOURCE_TYPE_SET = set(SOURCE_TYPES)
+SOURCE_NAMES = {
+    "user": "用户输入",
+    "mock": "示例/模拟数据（mock_provider）",
+    "mcp": "云睿 MCP 查询",
+    "assumption": "模型假设/模板",
+    "computed": "确定性计算",
+}
+_TYPE_BY_SOURCE = {
+    "user": "user_input",
+    "mock": "location",
+    "mcp": "location",
+    "assumption": "assumption",
+    "computed": "calculation",
+}
 
 
 def new_evidence_id() -> str:
@@ -190,15 +204,80 @@ def save_evidence(
                 as_of=rec.as_of,
                 is_sample=rec.is_sample,
                 lineage_json=list(rec.lineage),
+                evidence_type=_TYPE_BY_SOURCE.get(rec.source_type, rec.source_type),
+                source=rec.source_type,
+                tool=rec.tool_name,
+                retrieved_at=rec.as_of or None,
             )
         )
     session.add_all(rows)
     return rows
 
 
+def record_evidence(
+    session: Session,
+    *,
+    project_id: str,
+    evidence_type: str,
+    source: str,
+    caliber: str,
+    retrieved_at: str,
+    confidence: float,
+    metric: str,
+    label: str | None = None,
+    tool: str | None = None,
+    params: dict[str, Any] | None = None,
+    raw_result_ref: str | None = None,
+    value_num: float | None = None,
+    value_text: str | None = None,
+    unit: str | None = None,
+    is_sample: bool = False,
+    scenario_id: str | None = None,
+    version_id: str | None = None,
+    lineage: list[str] | None = None,
+    evidence_id: str | None = None,
+) -> Evidence:
+    """阶段一统一证据写入：同时填充新旧列，保证旧证据接口与阶段一 Schema 均可读。"""
+
+    if source not in SOURCE_TYPE_SET:
+        raise ValueError(f"非法 source：{source}")
+    row = Evidence(
+        evidence_id=evidence_id or new_evidence_id(),
+        project_id=project_id,
+        scenario_id=scenario_id,
+        version_id=version_id,
+        source_type=source,
+        source_name=SOURCE_NAMES[source],
+        tool_name=tool,
+        metric=metric,
+        label=label or metric,
+        value_num=value_num,
+        value_text=value_text,
+        unit=unit,
+        params_json=params or {},
+        caliber=caliber,
+        confidence=float(max(0.0, min(1.0, confidence))),
+        as_of=retrieved_at[:32],
+        is_sample=bool(is_sample),
+        lineage_json=list(lineage or []),
+        evidence_type=evidence_type,
+        source=source,
+        tool=tool,
+        raw_result_ref=raw_result_ref,
+        retrieved_at=retrieved_at,
+    )
+    session.add(row)
+    return row
+
+
 def evidence_to_dict(row: Evidence) -> dict[str, Any]:
     return {
         "evidence_id": row.evidence_id,
+        "type": row.evidence_type or _TYPE_BY_SOURCE.get(row.source_type, row.source_type),
+        "source": row.source or row.source_type,
+        "tool": row.tool or row.tool_name,
+        "raw_result_ref": row.raw_result_ref,
+        "retrieved_at": row.retrieved_at or row.as_of,
         "project_id": row.project_id,
         "scenario_id": row.scenario_id,
         "version_id": row.version_id,

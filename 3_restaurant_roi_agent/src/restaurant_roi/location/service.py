@@ -4,6 +4,7 @@ from restaurant_roi.assumptions import load_catalog
 from restaurant_roi.config import Settings
 from restaurant_roi.location.base import (
     LocationDataProvider,
+    LocationQueryResult,
     MCPProviderNotConfigured,
     SiteCandidate,
     SiteSnapshot,
@@ -92,6 +93,11 @@ class LocationService:
 
     async def get_snapshot(self, site_id: str, category: str | None = None) -> SiteSnapshot:
         return await self.provider.get_snapshot(site_id, category=category)
+
+    async def query(
+        self, capability: str, params: dict[str, Any] | None = None
+    ) -> LocationQueryResult:
+        return await self.provider.query(capability, params)
 
     @staticmethod
     def catalog() -> dict[str, Any]:

@@ -1,0 +1,988 @@
+{
+  "golden_version": "2026.12-v1",
+  "total": 10,
+  "passed": 10,
+  "failed": 0,
+  "pass_rate": 1.0,
+  "duration_ms": 1108.16,
+  "results": [
+    {
+      "id": "golden_01_mall_tea_novice",
+      "description": "杭州湖滨商场茶饮 30㎡，预算 15 万，首次开店全职保守型（预算有限新手）",
+      "passed": true,
+      "checks": [
+        {
+          "name": "创建项目",
+          "passed": true,
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "运行工作流",
+          "passed": true,
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "状态",
+          "passed": true,
+          "detail": "state=REVIEWING, error=None"
+        },
+        {
+          "name": "无执行错误",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "期望投入区间",
+          "passed": true,
+          "detail": "total_initial=321050.0, expected=[315000, 327000]"
+        },
+        {
+          "name": "期望回本区间",
+          "passed": true,
+          "detail": "payback_months=5.32, expected=[5.1, 5.6]"
+        },
+        {
+          "name": "必须触发的风险提示",
+          "passed": true,
+          "detail": "missing=[]"
+        },
+        {
+          "name": "期望结论",
+          "passed": true,
+          "detail": "verdict=cautious, expected=cautious"
+        },
+        {
+          "name": "风险偏好悲观情景权重",
+          "passed": true,
+          "detail": "pessimistic_weight=0.4, expected=0.4"
+        },
+        {
+          "name": "画像适配报告重点",
+          "passed": true,
+          "detail": "missing=[]"
+        },
+        {
+          "name": "报告数字一致性",
+          "passed": true,
+          "detail": "{\"passed\": true, \"checked_count\": 196, \"unique_number_count\": 145, \"evidence_count\": 211, \"cited_evidence_id_count\": 193, \"unmatched\": [], \"invalid_evidence_ids\": [], \"allowed_token_count\": 741}"
+        },
+        {
+          "name": "数据来源 mock",
+          "passed": true,
+          "detail": "data_source=mock"
+        },
+        {
+          "name": "保守型提高悲观权重（加权月营收低于中性）",
+          "passed": true,
+          "detail": "risk_weighted=135587.25, neutral=143175.6"
+        }
+      ],
+      "failed_checks": [],
+      "metrics": {
+        "state": "REVIEWING",
+        "project_id": "f63d3325-9554-4c64-9d6b-1e62b823150a",
+        "total_initial": 321050.0,
+        "payback_months": 5.32,
+        "monthly_net_cashflow": 60351.84,
+        "neutral_monthly_revenue": 143175.6,
+        "risk_weighted_monthly_revenue": 135587.25,
+        "pessimistic_weight": 0.4,
+        "total_score": 81.69,
+        "verdict": "cautious",
+        "risks": [
+          "- 一次性投入 321,050 元 [来源:computed] [EV-9DF1D43B] 超过总预算 150,000 元 [来源:user] [EV-0CB60C71]，资金缺口 171,050 元 [来源:computed] [EV-FAB9C086]，需补充资金或调整店型/面积。",
+          "- 直接竞品数量为 14 条 [来源:mock] [EV-99FDB6AE]，竞争密度偏高（POI 数量可能包含商场分区，不等同独立门店数）。",
+          "- 当前画像为保守型风险偏好，请优先核对悲观情景与最坏现金流；推荐阈值已按画像收紧 [来源:assumption] [EV-09799C92]。"
+        ],
+        "report_focus": [
+          "总投入与资金缺口",
+          "回本周期",
+          "现金流安全垫",
+          "新手开店避坑清单",
+          "坪效与产能",
+          "盈亏平衡单量",
+          "悲观情景",
+          "最坏情况下现金流",
+          "保守阈值"
+        ],
+        "consistency_passed": true,
+        "evidence_count": 211
+      },
+      "duration_ms": 226.09
+    },
+    {
+      "id": "golden_02_comm_tea_novice",
+      "description": "杭州拱墅社区茶饮 60㎡，预算 30 万，首次开店全职保守型",
+      "passed": true,
+      "checks": [
+        {
+          "name": "创建项目",
+          "passed": true,
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "运行工作流",
+          "passed": true,
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "状态",
+          "passed": true,
+          "detail": "state=REVIEWING, error=None"
+        },
+        {
+          "name": "无执行错误",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "期望投入区间",
+          "passed": true,
+          "detail": "total_initial=311300.0, expected=[305000, 317000]"
+        },
+        {
+          "name": "期望回本区间",
+          "passed": true,
+          "detail": "payback_months=7.66, expected=[7.4, 7.9]"
+        },
+        {
+          "name": "必须触发的风险提示",
+          "passed": true,
+          "detail": "missing=[]"
+        },
+        {
+          "name": "期望结论",
+          "passed": true,
+          "detail": "verdict=cautious, expected=cautious"
+        },
+        {
+          "name": "风险偏好悲观情景权重",
+          "passed": true,
+          "detail": "pessimistic_weight=0.4, expected=0.4"
+        },
+        {
+          "name": "画像适配报告重点",
+          "passed": true,
+          "detail": "missing=[]"
+        },
+        {
+          "name": "报告数字一致性",
+          "passed": true,
+          "detail": "{\"passed\": true, \"checked_count\": 196, \"unique_number_count\": 151, \"evidence_count\": 211, \"cited_evidence_id_count\": 193, \"unmatched\": [], \"invalid_evidence_ids\": [], \"allowed_token_count\": 745}"
+        },
+        {
+          "name": "数据来源 mock",
+          "passed": true,
+          "detail": "data_source=mock"
+        },
+        {
+          "name": "保守型提高悲观权重（加权月营收低于中性）",
+          "passed": true,
+          "detail": "risk_weighted=91235.43, neutral=96341.4"
+        }
+      ],
+      "failed_checks": [],
+      "metrics": {
+        "state": "REVIEWING",
+        "project_id": "6d4ceeb2-189f-4636-a2a2-768176d8bba9",
+        "total_initial": 311300.0,
+        "payback_months": 7.66,
+        "monthly_net_cashflow": 40658.02,
+        "neutral_monthly_revenue": 96341.4,
+        "risk_weighted_monthly_revenue": 91235.43,
+        "pessimistic_weight": 0.4,
+        "total_score": 63.03,
+        "verdict": "cautious",
+        "risks": [
+          "- 一次性投入 311,300 元 [来源:computed] [EV-4E5AC4B1] 超过总预算 300,000 元 [来源:user] [EV-754A7C42]，资金缺口 11,300 元 [来源:computed] [EV-7B1BABE9]，需补充资金或调整店型/面积。",
+          "- 位置修正系数为 0.9349 [来源:computed] [EV-33B17EB7]，低于中性基准，位置条件对营收形成拖累。",
+          "- 当前画像为保守型风险偏好，请优先核对悲观情景与最坏现金流；推荐阈值已按画像收紧 [来源:assumption] [EV-DA37A93A]。"
+        ],
+        "report_focus": [
+          "总投入与资金缺口",
+          "回本周期",
+          "现金流安全垫",
+          "新手开店避坑清单",
+          "坪效与产能",
+          "盈亏平衡单量",
+          "悲观情景",
+          "最坏情况下现金流",
+          "保守阈值"
+        ],
+        "consistency_passed": true,
+        "evidence_count": 211
+      },
+      "duration_ms": 74.94
+    },
+    {
+      "id": "golden_03_street_tea_some",
+      "description": "杭州文三路街边茶饮 40㎡，预算 25 万，有一定经验兼职稳健型",
+      "passed": true,
+      "checks": [
+        {
+          "name": "创建项目",
+          "passed": true,
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "运行工作流",
+          "passed": true,
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "状态",
+          "passed": true,
+          "detail": "state=REVIEWING, error=None"
+        },
+        {
+          "name": "无执行错误",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "期望投入区间",
+          "passed": true,
+          "detail": "total_initial=277660.0, expected=[272000, 283000]"
+        },
+        {
+          "name": "期望回本区间",
+          "passed": true,
+          "detail": "payback_months=7.08, expected=[6.8, 7.35]"
+        },
+        {
+          "name": "必须触发的风险提示",
+          "passed": true,
+          "detail": "missing=[]"
+        },
+        {
+          "name": "期望结论",
+          "passed": true,
+          "detail": "verdict=cautious, expected=cautious"
+        },
+        {
+          "name": "风险偏好悲观情景权重",
+          "passed": true,
+          "detail": "pessimistic_weight=0.25, expected=0.25"
+        },
+        {
+          "name": "画像适配报告重点",
+          "passed": true,
+          "detail": "missing=[]"
+        },
+        {
+          "name": "报告数字一致性",
+          "passed": true,
+          "detail": "{\"passed\": true, \"checked_count\": 197, \"unique_number_count\": 148, \"evidence_count\": 211, \"cited_evidence_id_count\": 193, \"unmatched\": [], \"invalid_evidence_ids\": [], \"allowed_token_count\": 749}"
+        },
+        {
+          "name": "数据来源 mock",
+          "passed": true,
+          "detail": "data_source=mock"
+        }
+      ],
+      "failed_checks": [],
+      "metrics": {
+        "state": "REVIEWING",
+        "project_id": "e01be589-81e2-4f55-b747-7963484e6761",
+        "total_initial": 277660.0,
+        "payback_months": 7.08,
+        "monthly_net_cashflow": 39225.8,
+        "neutral_monthly_revenue": 102837.6,
+        "risk_weighted_monthly_revenue": 102323.25,
+        "pessimistic_weight": 0.25,
+        "total_score": 64.62,
+        "verdict": "cautious",
+        "risks": [
+          "- 一次性投入 277,660 元 [来源:computed] [EV-926A91F1] 超过总预算 250,000 元 [来源:user] [EV-327E1831]，资金缺口 27,660 元 [来源:computed] [EV-CFD3D527]，需补充资金或调整店型/面积。",
+          "- 直接竞品数量为 9 条 [来源:mock] [EV-2008BF6F]，竞争密度偏高（POI 数量可能包含商场分区，不等同独立门店数）。",
+          "- 位置修正系数为 0.9705 [来源:computed] [EV-90B0EA53]，低于中性基准，位置条件对营收形成拖累。"
+        ],
+        "report_focus": [
+          "盈亏平衡单量",
+          "位置与竞争诊断",
+          "人工成本与现金流",
+          "中性情景",
+          "敏感性分析"
+        ],
+        "consistency_passed": true,
+        "evidence_count": 211
+      },
+      "duration_ms": 88.67
+    },
+    {
+      "id": "golden_04_mall_coffee_exp",
+      "description": "杭州钱江新城商场咖啡 45㎡，预算 50 万，有经验全职稳健型",
+      "passed": true,
+      "checks": [
+        {
+          "name": "创建项目",
+          "passed": true,
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "运行工作流",
+          "passed": true,
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "状态",
+          "passed": true,
+          "detail": "state=REVIEWING, error=None"
+        },
+        {
+          "name": "无执行错误",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "期望投入区间",
+          "passed": true,
+          "detail": "total_initial=399040.0, expected=[392000, 406000]"
+        },
+        {
+          "name": "期望回本区间",
+          "passed": true,
+          "detail": "payback_months=7.95, expected=[7.7, 8.2]"
+        },
+        {
+          "name": "必须触发的风险提示",
+          "passed": true,
+          "detail": "missing=[]"
+        },
+        {
+          "name": "期望结论",
+          "passed": true,
+          "detail": "verdict=recommended, expected=recommended"
+        },
+        {
+          "name": "风险偏好悲观情景权重",
+          "passed": true,
+          "detail": "pessimistic_weight=0.25, expected=0.25"
+        },
+        {
+          "name": "画像适配报告重点",
+          "passed": true,
+          "detail": "missing=[]"
+        },
+        {
+          "name": "报告数字一致性",
+          "passed": true,
+          "detail": "{\"passed\": true, \"checked_count\": 193, \"unique_number_count\": 146, \"evidence_count\": 211, \"cited_evidence_id_count\": 193, \"unmatched\": [], \"invalid_evidence_ids\": [], \"allowed_token_count\": 742}"
+        },
+        {
+          "name": "数据来源 mock",
+          "passed": true,
+          "detail": "data_source=mock"
+        }
+      ],
+      "failed_checks": [],
+      "metrics": {
+        "state": "REVIEWING",
+        "project_id": "2c1d46ca-2f6d-45ef-a6f5-6ec33444a6a8",
+        "total_initial": 399040.0,
+        "payback_months": 7.95,
+        "monthly_net_cashflow": 50174.11,
+        "neutral_monthly_revenue": 139300.2,
+        "risk_weighted_monthly_revenue": 138604.05,
+        "pessimistic_weight": 0.25,
+        "total_score": 82.55,
+        "verdict": "recommended",
+        "risks": [
+          "- 直接竞品数量为 14 条 [来源:mock] [EV-13E4800C]，竞争密度偏高（POI 数量可能包含商场分区，不等同独立门店数）。"
+        ],
+        "report_focus": [
+          "营收上限（乐观情景）",
+          "盈亏平衡单量",
+          "点位差异",
+          "租金敏感性与反事实",
+          "坪效与产能",
+          "中性情景",
+          "敏感性分析"
+        ],
+        "consistency_passed": true,
+        "evidence_count": 211
+      },
+      "duration_ms": 92.36
+    },
+    {
+      "id": "golden_05_mall_fastfood_exp",
+      "description": "杭州滨江商场快餐 80㎡，预算 80 万，有经验全职进取型",
+      "passed": true,
+      "checks": [
+        {
+          "name": "创建项目",
+          "passed": true,
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "运行工作流",
+          "passed": true,
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "状态",
+          "passed": true,
+          "detail": "state=REVIEWING, error=None"
+        },
+        {
+          "name": "无执行错误",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "期望投入区间",
+          "passed": true,
+          "detail": "total_initial=367740.0, expected=[360000, 376000]"
+        },
+        {
+          "name": "期望回本区间",
+          "passed": true,
+          "detail": "payback_months=6.44, expected=[6.2, 6.7]"
+        },
+        {
+          "name": "必须触发的风险提示",
+          "passed": true,
+          "detail": "missing=[]"
+        },
+        {
+          "name": "期望结论",
+          "passed": true,
+          "detail": "verdict=recommended, expected=recommended"
+        },
+        {
+          "name": "风险偏好悲观情景权重",
+          "passed": true,
+          "detail": "pessimistic_weight=0.2, expected=0.2"
+        },
+        {
+          "name": "画像适配报告重点",
+          "passed": true,
+          "detail": "missing=[]"
+        },
+        {
+          "name": "报告数字一致性",
+          "passed": true,
+          "detail": "{\"passed\": true, \"checked_count\": 193, \"unique_number_count\": 140, \"evidence_count\": 211, \"cited_evidence_id_count\": 193, \"unmatched\": [], \"invalid_evidence_ids\": [], \"allowed_token_count\": 709}"
+        },
+        {
+          "name": "数据来源 mock",
+          "passed": true,
+          "detail": "data_source=mock"
+        }
+      ],
+      "failed_checks": [],
+      "metrics": {
+        "state": "REVIEWING",
+        "project_id": "b8c368f4-dd2f-41db-b266-d117b3ca9855",
+        "total_initial": 367740.0,
+        "payback_months": 6.44,
+        "monthly_net_cashflow": 57101.28,
+        "neutral_monthly_revenue": 175464.0,
+        "risk_weighted_monthly_revenue": 181080.0,
+        "pessimistic_weight": 0.2,
+        "total_score": 75.53,
+        "verdict": "recommended",
+        "risks": [
+          "- 直接竞品数量为 10 条 [来源:mock] [EV-4BA3AD56]，竞争密度偏高（POI 数量可能包含商场分区，不等同独立门店数）。"
+        ],
+        "report_focus": [
+          "营收上限（乐观情景）",
+          "盈亏平衡单量",
+          "点位差异",
+          "租金敏感性与反事实",
+          "坪效与产能",
+          "乐观情景",
+          "上行空间"
+        ],
+        "consistency_passed": true,
+        "evidence_count": 211
+      },
+      "duration_ms": 128.96
+    },
+    {
+      "id": "golden_06_cd_mall_hotpot_investor",
+      "description": "成都春熙路商场火锅 150㎡，预算 120 万，有经验托管型稳健型",
+      "passed": true,
+      "checks": [
+        {
+          "name": "创建项目",
+          "passed": true,
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "运行工作流",
+          "passed": true,
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "状态",
+          "passed": true,
+          "detail": "state=REVIEWING, error=None"
+        },
+        {
+          "name": "无执行错误",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "期望投入区间",
+          "passed": true,
+          "detail": "total_initial=834600.0, expected=[820000, 850000]"
+        },
+        {
+          "name": "期望回本区间",
+          "passed": true,
+          "detail": "payback_months=12.66, expected=[12.2, 13.1]"
+        },
+        {
+          "name": "必须触发的风险提示",
+          "passed": true,
+          "detail": "missing=[]"
+        },
+        {
+          "name": "期望结论",
+          "passed": true,
+          "detail": "verdict=recommended, expected=recommended"
+        },
+        {
+          "name": "风险偏好悲观情景权重",
+          "passed": true,
+          "detail": "pessimistic_weight=0.25, expected=0.25"
+        },
+        {
+          "name": "画像适配报告重点",
+          "passed": true,
+          "detail": "missing=[]"
+        },
+        {
+          "name": "报告数字一致性",
+          "passed": true,
+          "detail": "{\"passed\": true, \"checked_count\": 193, \"unique_number_count\": 150, \"evidence_count\": 211, \"cited_evidence_id_count\": 193, \"unmatched\": [], \"invalid_evidence_ids\": [], \"allowed_token_count\": 754}"
+        },
+        {
+          "name": "数据来源 mock",
+          "passed": true,
+          "detail": "data_source=mock"
+        }
+      ],
+      "failed_checks": [],
+      "metrics": {
+        "state": "REVIEWING",
+        "project_id": "27571c56-15a6-4471-8df8-fe584baf5da2",
+        "total_initial": 834600.0,
+        "payback_months": 12.66,
+        "monthly_net_cashflow": 65899.75,
+        "neutral_monthly_revenue": 238545.0,
+        "risk_weighted_monthly_revenue": 237348.0,
+        "pessimistic_weight": 0.25,
+        "total_score": 90.22,
+        "verdict": "recommended",
+        "risks": [
+          "- 直接竞品数量为 9 条 [来源:mock] [EV-5BAD38BC]，竞争密度偏高（POI 数量可能包含商场分区，不等同独立门店数）。"
+        ],
+        "report_focus": [
+          "营收上限（乐观情景）",
+          "盈亏平衡单量",
+          "点位差异",
+          "租金敏感性与反事实",
+          "人工成本",
+          "管理费/托管成本",
+          "回报稳定性",
+          "中性情景",
+          "敏感性分析"
+        ],
+        "consistency_passed": true,
+        "evidence_count": 211
+      },
+      "duration_ms": 86.06
+    },
+    {
+      "id": "golden_07_cd_comm_bakery_novice",
+      "description": "成都高新社区烘焙 50㎡，预算 25 万，首次开店全职保守型",
+      "passed": true,
+      "checks": [
+        {
+          "name": "创建项目",
+          "passed": true,
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "运行工作流",
+          "passed": true,
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "状态",
+          "passed": true,
+          "detail": "state=REVIEWING, error=None"
+        },
+        {
+          "name": "无执行错误",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "期望投入区间",
+          "passed": true,
+          "detail": "total_initial=327000.0, expected=[320000, 334000]"
+        },
+        {
+          "name": "期望回本区间",
+          "passed": true,
+          "detail": "payback_months=12.56, expected=[12.1, 13.0]"
+        },
+        {
+          "name": "必须触发的风险提示",
+          "passed": true,
+          "detail": "missing=[]"
+        },
+        {
+          "name": "期望结论",
+          "passed": true,
+          "detail": "verdict=cautious, expected=cautious"
+        },
+        {
+          "name": "风险偏好悲观情景权重",
+          "passed": true,
+          "detail": "pessimistic_weight=0.4, expected=0.4"
+        },
+        {
+          "name": "画像适配报告重点",
+          "passed": true,
+          "detail": "missing=[]"
+        },
+        {
+          "name": "报告数字一致性",
+          "passed": true,
+          "detail": "{\"passed\": true, \"checked_count\": 196, \"unique_number_count\": 147, \"evidence_count\": 211, \"cited_evidence_id_count\": 193, \"unmatched\": [], \"invalid_evidence_ids\": [], \"allowed_token_count\": 751}"
+        },
+        {
+          "name": "数据来源 mock",
+          "passed": true,
+          "detail": "data_source=mock"
+        },
+        {
+          "name": "保守型提高悲观权重（加权月营收低于中性）",
+          "passed": true,
+          "detail": "risk_weighted=64217.58, neutral=67813.2"
+        }
+      ],
+      "failed_checks": [],
+      "metrics": {
+        "state": "REVIEWING",
+        "project_id": "5b05701c-e5c9-4a13-9665-80df3e8d2c4b",
+        "total_initial": 327000.0,
+        "payback_months": 12.56,
+        "monthly_net_cashflow": 26031.66,
+        "neutral_monthly_revenue": 67813.2,
+        "risk_weighted_monthly_revenue": 64217.58,
+        "pessimistic_weight": 0.4,
+        "total_score": 69.35,
+        "verdict": "cautious",
+        "risks": [
+          "- 一次性投入 327,000 元 [来源:computed] [EV-482ADEB2] 超过总预算 250,000 元 [来源:user] [EV-CBAA2B86]，资金缺口 77,000 元 [来源:computed] [EV-90DBC59D]，需补充资金或调整店型/面积。",
+          "- 位置修正系数为 0.9894 [来源:computed] [EV-00E6AF57]，低于中性基准，位置条件对营收形成拖累。",
+          "- 当前画像为保守型风险偏好，请优先核对悲观情景与最坏现金流；推荐阈值已按画像收紧 [来源:assumption] [EV-D08E94D3]。"
+        ],
+        "report_focus": [
+          "总投入与资金缺口",
+          "回本周期",
+          "现金流安全垫",
+          "新手开店避坑清单",
+          "坪效与产能",
+          "盈亏平衡单量",
+          "悲观情景",
+          "最坏情况下现金流",
+          "保守阈值"
+        ],
+        "consistency_passed": true,
+        "evidence_count": 211
+      },
+      "duration_ms": 117.84
+    },
+    {
+      "id": "golden_08_cd_street_snack_some",
+      "description": "成都建设路街边小吃 25㎡，预算 15 万，有一定经验兼职稳健型",
+      "passed": true,
+      "checks": [
+        {
+          "name": "创建项目",
+          "passed": true,
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "运行工作流",
+          "passed": true,
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "状态",
+          "passed": true,
+          "detail": "state=REVIEWING, error=None"
+        },
+        {
+          "name": "无执行错误",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "期望投入区间",
+          "passed": true,
+          "detail": "total_initial=186250.0, expected=[181000, 192000]"
+        },
+        {
+          "name": "期望回本区间",
+          "passed": true,
+          "detail": "payback_months=10.15, expected=[9.8, 10.5]"
+        },
+        {
+          "name": "必须触发的风险提示",
+          "passed": true,
+          "detail": "missing=[]"
+        },
+        {
+          "name": "期望结论",
+          "passed": true,
+          "detail": "verdict=cautious, expected=cautious"
+        },
+        {
+          "name": "风险偏好悲观情景权重",
+          "passed": true,
+          "detail": "pessimistic_weight=0.25, expected=0.25"
+        },
+        {
+          "name": "画像适配报告重点",
+          "passed": true,
+          "detail": "missing=[]"
+        },
+        {
+          "name": "报告数字一致性",
+          "passed": true,
+          "detail": "{\"passed\": true, \"checked_count\": 196, \"unique_number_count\": 154, \"evidence_count\": 211, \"cited_evidence_id_count\": 193, \"unmatched\": [], \"invalid_evidence_ids\": [], \"allowed_token_count\": 755}"
+        },
+        {
+          "name": "数据来源 mock",
+          "passed": true,
+          "detail": "data_source=mock"
+        }
+      ],
+      "failed_checks": [],
+      "metrics": {
+        "state": "REVIEWING",
+        "project_id": "86b88ed8-a1c8-4a43-a81e-0561853db4bf",
+        "total_initial": 186250.0,
+        "payback_months": 10.15,
+        "monthly_net_cashflow": 18354.41,
+        "neutral_monthly_revenue": 60709.5,
+        "risk_weighted_monthly_revenue": 60406.88,
+        "pessimistic_weight": 0.25,
+        "total_score": 67.97,
+        "verdict": "cautious",
+        "risks": [
+          "- 一次性投入 186,250 元 [来源:computed] [EV-B432135A] 超过总预算 150,000 元 [来源:user] [EV-ED4FB74E]，资金缺口 36,250 元 [来源:computed] [EV-11637EC8]，需补充资金或调整店型/面积。",
+          "- 直接竞品数量为 13 条 [来源:mock] [EV-DFC6B5BB]，竞争密度偏高（POI 数量可能包含商场分区，不等同独立门店数）。"
+        ],
+        "report_focus": [
+          "盈亏平衡单量",
+          "位置与竞争诊断",
+          "人工成本与现金流",
+          "中性情景",
+          "敏感性分析"
+        ],
+        "consistency_passed": true,
+        "evidence_count": 211
+      },
+      "duration_ms": 81.82
+    },
+    {
+      "id": "golden_09_mall_tea_rich_investor",
+      "description": "杭州湖滨商场茶饮 30㎡，预算 100 万，有经验托管型进取型（无预算缺口）",
+      "passed": true,
+      "checks": [
+        {
+          "name": "创建项目",
+          "passed": true,
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "运行工作流",
+          "passed": true,
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "状态",
+          "passed": true,
+          "detail": "state=REVIEWING, error=None"
+        },
+        {
+          "name": "无执行错误",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "期望投入区间",
+          "passed": true,
+          "detail": "total_initial=236390.0, expected=[231000, 242000]"
+        },
+        {
+          "name": "期望回本区间",
+          "passed": true,
+          "detail": "payback_months=4.36, expected=[4.1, 4.6]"
+        },
+        {
+          "name": "必须触发的风险提示",
+          "passed": true,
+          "detail": "missing=[]"
+        },
+        {
+          "name": "期望结论",
+          "passed": true,
+          "detail": "verdict=recommended, expected=recommended"
+        },
+        {
+          "name": "风险偏好悲观情景权重",
+          "passed": true,
+          "detail": "pessimistic_weight=0.2, expected=0.2"
+        },
+        {
+          "name": "画像适配报告重点",
+          "passed": true,
+          "detail": "missing=[]"
+        },
+        {
+          "name": "报告数字一致性",
+          "passed": true,
+          "detail": "{\"passed\": true, \"checked_count\": 193, \"unique_number_count\": 140, \"evidence_count\": 211, \"cited_evidence_id_count\": 193, \"unmatched\": [], \"invalid_evidence_ids\": [], \"allowed_token_count\": 727}"
+        },
+        {
+          "name": "数据来源 mock",
+          "passed": true,
+          "detail": "data_source=mock"
+        }
+      ],
+      "failed_checks": [],
+      "metrics": {
+        "state": "REVIEWING",
+        "project_id": "ae77aad1-a191-4f3b-88ca-6d7269ee9c59",
+        "total_initial": 236390.0,
+        "payback_months": 4.36,
+        "monthly_net_cashflow": 54251.84,
+        "neutral_monthly_revenue": 143175.6,
+        "risk_weighted_monthly_revenue": 147758.04,
+        "pessimistic_weight": 0.2,
+        "total_score": 86.69,
+        "verdict": "recommended",
+        "risks": [
+          "- 直接竞品数量为 14 条 [来源:mock] [EV-7455D25E]，竞争密度偏高（POI 数量可能包含商场分区，不等同独立门店数）。"
+        ],
+        "report_focus": [
+          "营收上限（乐观情景）",
+          "盈亏平衡单量",
+          "点位差异",
+          "租金敏感性与反事实",
+          "人工成本",
+          "管理费/托管成本",
+          "回报稳定性",
+          "乐观情景",
+          "上行空间"
+        ],
+        "consistency_passed": true,
+        "evidence_count": 211
+      },
+      "duration_ms": 81.53
+    },
+    {
+      "id": "golden_10_comm_coffee_some",
+      "description": "杭州拱墅社区咖啡 40㎡，预算 40 万，有一定经验全职稳健型",
+      "passed": true,
+      "checks": [
+        {
+          "name": "创建项目",
+          "passed": true,
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "运行工作流",
+          "passed": true,
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "状态",
+          "passed": true,
+          "detail": "state=REVIEWING, error=None"
+        },
+        {
+          "name": "无执行错误",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "期望投入区间",
+          "passed": true,
+          "detail": "total_initial=331440.0, expected=[325000, 338000]"
+        },
+        {
+          "name": "期望回本区间",
+          "passed": true,
+          "detail": "payback_months=11.47, expected=[11.1, 11.9]"
+        },
+        {
+          "name": "必须触发的风险提示",
+          "passed": true,
+          "detail": "missing=[]"
+        },
+        {
+          "name": "期望结论",
+          "passed": true,
+          "detail": "verdict=cautious, expected=cautious"
+        },
+        {
+          "name": "风险偏好悲观情景权重",
+          "passed": true,
+          "detail": "pessimistic_weight=0.25, expected=0.25"
+        },
+        {
+          "name": "画像适配报告重点",
+          "passed": true,
+          "detail": "missing=[]"
+        },
+        {
+          "name": "报告数字一致性",
+          "passed": true,
+          "detail": "{\"passed\": true, \"checked_count\": 193, \"unique_number_count\": 141, \"evidence_count\": 211, \"cited_evidence_id_count\": 193, \"unmatched\": [], \"invalid_evidence_ids\": [], \"allowed_token_count\": 713}"
+        },
+        {
+          "name": "数据来源 mock",
+          "passed": true,
+          "detail": "data_source=mock"
+        }
+      ],
+      "failed_checks": [],
+      "metrics": {
+        "state": "REVIEWING",
+        "project_id": "9828fb22-b202-4285-998d-4180761944e6",
+        "total_initial": 331440.0,
+        "payback_months": 11.47,
+        "monthly_net_cashflow": 28890.09,
+        "neutral_monthly_revenue": 72017.4,
+        "risk_weighted_monthly_revenue": 71658.6,
+        "pessimistic_weight": 0.25,
+        "total_score": 68.75,
+        "verdict": "cautious",
+        "risks": [
+          "- 位置修正系数为 0.9411 [来源:computed] [EV-AFD6D680]，低于中性基准，位置条件对营收形成拖累。"
+        ],
+        "report_focus": [
+          "盈亏平衡单量",
+          "位置与竞争诊断",
+          "坪效与产能",
+          "中性情景",
+          "敏感性分析"
+        ],
+        "consistency_passed": true,
+        "evidence_count": 211
+      },
+      "duration_ms": 129.78
+    }
+  ]
+}

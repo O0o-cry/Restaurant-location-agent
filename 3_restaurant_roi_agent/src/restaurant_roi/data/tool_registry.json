@@ -1,0 +1,128 @@
+{
+  "meta": {
+    "version": "2026.12-v1",
+    "description": "阶段二工具注册表声明：权限域、限流、租户隔离、成本、数据分级与是否需用户二次确认。"
+  },
+  "tools": {
+    "location.list_sites": {
+      "name": "location.list_sites",
+      "description": "列出候选点位（Mock 或云睿 MCP 位置数据源）",
+      "scopes": ["location:read"],
+      "rate_limit": "60/min",
+      "tenant_scoped": true,
+      "cost": 0.0,
+      "data_classification": "internal",
+      "requires_user_confirm": false,
+      "allowed_states": ["LOCATING"],
+      "provider_switchable": true
+    },
+    "location.get_snapshot": {
+      "name": "location.get_snapshot",
+      "description": "获取候选点位位置快照（客流/竞争/消费/客群/可达圈/热力）",
+      "scopes": ["location:read"],
+      "rate_limit": "60/min",
+      "tenant_scoped": true,
+      "cost": 0.0,
+      "data_classification": "internal",
+      "requires_user_confirm": false,
+      "allowed_states": ["LOCATING"],
+      "provider_switchable": true
+    },
+    "location.query": {
+      "name": "location.query",
+      "description": "调用 17 项位置能力之一（如车流、热力、POI）",
+      "scopes": ["location:read"],
+      "rate_limit": "120/min",
+      "tenant_scoped": true,
+      "cost": 0.0,
+      "data_classification": "internal",
+      "requires_user_confirm": false,
+      "allowed_states": ["LOCATING"],
+      "provider_switchable": true
+    },
+    "estimate.revenue": {
+      "name": "estimate.revenue",
+      "description": "位置侧营收区间确定性预估（基准单量×面积×位置系数×情景系数）",
+      "scopes": ["calc:run"],
+      "rate_limit": "240/min",
+      "tenant_scoped": false,
+      "cost": 0.0,
+      "data_classification": "internal",
+      "requires_user_confirm": false,
+      "allowed_states": ["ESTIMATING"],
+      "provider_switchable": false
+    },
+    "calc.run": {
+      "name": "calc.run",
+      "description": "确定性财务计算（投入/月度成本/现金流/回本/盈亏平衡）",
+      "scopes": ["calc:run"],
+      "rate_limit": "240/min",
+      "tenant_scoped": false,
+      "cost": 0.0,
+      "data_classification": "internal",
+      "requires_user_confirm": false,
+      "allowed_states": ["CALCULATING"],
+      "provider_switchable": false
+    },
+    "calc.score": {
+      "name": "calc.score",
+      "description": "可加性加权选址评分与推荐判定",
+      "scopes": ["calc:run"],
+      "rate_limit": "240/min",
+      "tenant_scoped": false,
+      "cost": 0.0,
+      "data_classification": "internal",
+      "requires_user_confirm": false,
+      "allowed_states": ["CALCULATING"],
+      "provider_switchable": false
+    },
+    "calc.sensitivity": {
+      "name": "calc.sensitivity",
+      "description": "单因子扰动敏感性分析与反事实解释",
+      "scopes": ["calc:run"],
+      "rate_limit": "240/min",
+      "tenant_scoped": false,
+      "cost": 0.0,
+      "data_classification": "internal",
+      "requires_user_confirm": false,
+      "allowed_states": ["CALCULATING"],
+      "provider_switchable": false
+    },
+    "report.generate": {
+      "name": "report.generate",
+      "description": "报告生成与数字一致性校验（带证据徽标与动态风险提示）",
+      "scopes": ["report:read"],
+      "rate_limit": "120/min",
+      "tenant_scoped": true,
+      "cost": 0.0,
+      "data_classification": "internal",
+      "requires_user_confirm": false,
+      "allowed_states": ["REVIEWING"],
+      "provider_switchable": false
+    },
+    "version.confirm": {
+      "name": "version.confirm",
+      "description": "确认并应用方案版本（二次确认门禁）",
+      "scopes": ["version:write"],
+      "rate_limit": "30/min",
+      "tenant_scoped": true,
+      "cost": 0.0,
+      "data_classification": "confidential",
+      "requires_user_confirm": true,
+      "allowed_states": ["CONFIRMED"],
+      "provider_switchable": false
+    },
+    "version.archive": {
+      "name": "version.archive",
+      "description": "归档已确认版本（二次确认门禁，可回退）",
+      "scopes": ["version:write"],
+      "rate_limit": "30/min",
+      "tenant_scoped": true,
+      "cost": 0.0,
+      "data_classification": "confidential",
+      "requires_user_confirm": true,
+      "allowed_states": ["ARCHIVED"],
+      "provider_switchable": false
+    }
+  }
+}

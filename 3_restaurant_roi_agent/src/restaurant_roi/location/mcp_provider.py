@@ -9,6 +9,7 @@ from restaurant_roi.location.base import (
     ConsumptionData,
     HeatmapData,
     LocationDataProvider,
+    LocationQueryResult,
     MCPProviderNotConfigured,
     MCPResponseError,
     ReachabilityData,
@@ -48,6 +49,27 @@ TOOL_RESIDENT_AOI_MONTH = "resident_aoi_month"
 TOOL_POI_COUNT = "poi_count_region"
 TOOL_REACHABILITY_WALK = "reachability_walk"
 TOOL_TRAFFIC_HEAT_GRID_DAY = "traffic_heat_grid_day"
+
+# 17 项位置能力 → 云睿 MCP 工具名（当前与能力 id 同名；真实接入时按官方工具清单校正）
+CAPABILITY_TOOL_MAP: dict[str, str] = {
+    "resident_region_month": "resident_region_month",
+    "resident_aoi_month": "resident_aoi_month",
+    "traffic_region_day": "traffic_region_day",
+    "traffic_aoi_day": "traffic_aoi_day",
+    "traffic_region_hour": "traffic_region_hour",
+    "traffic_aoi_hour": "traffic_aoi_hour",
+    "resident_fence_month": "resident_fence_month",
+    "traffic_fence_day": "traffic_fence_day",
+    "traffic_fence_hour": "traffic_fence_hour",
+    "vehicle_fence_day": "vehicle_fence_day",
+    "resident_heat_grid": "resident_heat_grid",
+    "traffic_heat_grid_day": "traffic_heat_grid_day",
+    "traffic_heat_grid_hour": "traffic_heat_grid_hour",
+    "poi_count_region": "poi_count_region",
+    "poi_detail_region": "poi_detail_region",
+    "reachability_walk": "reachability_walk",
+    "reachability_drive_ride": "reachability_drive_ride",
+}
 
 
 def _as_payload(raw: Any, tool_name: str) -> dict[str, Any]:
@@ -199,6 +221,17 @@ class MCPProvider(LocationDataProvider):
     - 本适配器只做「参数构造 + 响应归一化 + 口径标注」，不伪造缺失字段；
       缺失的关键字段会抛出 MCPResponseError，调用方据此降级或提示，不会静默造数。
     - 未注入调用器时构造即抛 MCPProviderNotConfigured，由 LocationService 显式回退 Mock。
+
+    真实 MCP 接入点与配置位置（不硬编码密钥）：
+    - 配置项（环境变量前缀 RESTAURANT_）：`RESTAURANT_LOCATION_PROVIDER=mcp`、
+      `RESTAURANT_MCP_ENDPOINT=<云睿 MCP SSE/StreamableHTTP 地址>`、
+      `RESTAURANT_MCP_TOKEN=<访问令牌>`（仅从环境变量/.env 读取，见 config.Settings）。
+    - 鉴权：由传输层在请求头 `Authorization: Bearer <token>` 中携带，本适配器不打印、不落库令牌。
+    - 接入点：在 `LocationService.from_settings` 构造 MCPProvider 时注入
+      `tool_caller(tool_name, arguments) -> dict`（可用 MCP ClientSession /
+      langchain-mcp-adapters 包装 `call_tool`）；能力名与云睿工具名映射表见
+      `CAPABILITY_TOOL_MAP`。17 项 `query(capability, params)` 为统一占位入口，
+      未注入 `tool_caller` 时显式报错，不伪造 MCP 返回。
     """
 
     name = "mcp-provider"
@@ -412,4 +445,21 @@ class MCPProvider(LocationDataProvider):
             ),
             tool_trace=trace,
             city_baseline_traffic_index=city_meta["baseline_daily_traffic_index"],
+        )
+
+    async def query(
+        self, capability: str, params: dict[str, Any] | None = None
+    ) -> LocationQueryResult:
+        """17 项能力的统一入口（占位）。
+
+        真实接入需要注入 tool_caller + endpoint + token，并按云睿最新文档确认各工具
+        参数（camelCase）与响应字段后逐项开放；未配置时显式失败，绝不返回 source=mcp 的假数据。
+        """
+
+        if capability not in CAPABILITY_TOOL_MAP:
+            raise MCPResponseError(f"未知能力：{capability}")
+        raise MCPProviderNotConfigured(
+            f"MCPProvider.query 尚未接入能力 {capability}（计划映射到云睿 MCP 工具 "
+            f"{CAPABILITY_TOOL_MAP[capability]}）。请配置 RESTAURANT_MCP_ENDPOINT、"
+            "RESTAURANT_MCP_TOKEN 并注入 tool_caller 后启用；当前请使用 location_provider=mock。"
         )

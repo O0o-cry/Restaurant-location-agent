@@ -1,0 +1,263 @@
+{
+  "meta": {
+    "version": "2026.12-v1",
+    "engine_version": "2.0.0",
+    "title": "阶段二受控 Agent 工作流与确定性计算引擎配置（示例/模拟口径）",
+    "is_sample": true,
+    "caliber": "所有默认成本、权重、阈值与假设均为脱敏/示例配置，可按版本替换；不是任何品牌真实报价或投资建议。",
+    "as_of": "2026-12"
+  },
+  "workflow": {
+    "max_question_rounds": 5,
+    "max_tool_calls": 12,
+    "max_input_chars": 2000,
+    "supported_cities": ["杭州", "成都"],
+    "required_slots": ["city", "category", "store_type", "area_sqm", "budget"],
+    "optional_profile_defaults": {
+      "experience": "first_timer",
+      "involvement": "full_time",
+      "risk_preference": "balanced"
+    },
+    "slot_questions": {
+      "city": "您计划开店的城市是？（当前示例数据支持：杭州、成都）",
+      "category": "您计划加盟的品类是什么？（茶饮 / 咖啡 / 快餐 / 烘焙 / 火锅 / 小吃）",
+      "store_type": "您计划的店型是什么？（商场店 / 社区店 / 街边店）",
+      "area_sqm": "计划店铺面积大约多少平方米？",
+      "budget": "您的总预算是多少万元或多少元？",
+      "site_id": "请提供一个候选点位编号（如 HZ-MALL-01）或商圈名称。",
+      "experience": "您此前有餐饮开店经验吗？（首次开店 / 有一定经验 / 资深）",
+      "involvement": "您计划如何参与门店经营？（全职在店 / 兼职看店 / 纯投资托管）",
+      "risk_preference": "您的风险偏好是？（保守 / 稳健 / 进取）"
+    },
+    "states": {
+      "COLLECTING": {
+        "entry_condition": "工作流启动或收到用户新消息",
+        "exit_condition": "required_slots 全部齐备；否则继续追问，最多 max_question_rounds 轮",
+        "allowed_tools": [],
+        "required_slots": ["city", "category", "store_type", "area_sqm", "budget"],
+        "max_question_rounds": 5,
+        "max_tool_calls": 0
+      },
+      "VALIDATING": {
+        "entry_condition": "required_slots 齐备",
+        "exit_condition": "Stage2Slots 通过 Pydantic 校验且城市/品类/店型受支持",
+        "allowed_tools": [],
+        "required_slots": ["city", "category", "store_type", "area_sqm", "budget"],
+        "max_question_rounds": 0,
+        "max_tool_calls": 0
+      },
+      "LOCATING": {
+        "entry_condition": "槽位校验通过",
+        "exit_condition": "取得候选点位位置快照（Mock；MCP 不可用时显式降级并标注）",
+        "allowed_tools": ["location.list_sites", "location.get_snapshot", "location.query"],
+        "required_slots": ["city", "category", "store_type", "area_sqm", "budget"],
+        "max_question_rounds": 0,
+        "max_tool_calls": 4
+      },
+      "ESTIMATING": {
+        "entry_condition": "位置指标与证据草稿就绪",
+        "exit_condition": "输出乐观/中性/悲观三档营收区间及其因子分解",
+        "allowed_tools": ["estimate.revenue"],
+        "required_slots": ["city", "category", "store_type", "area_sqm", "budget"],
+        "max_question_rounds": 0,
+        "max_tool_calls": 1
+      },
+      "CALCULATING": {
+        "entry_condition": "中性日均单量与成本假设确定",
+        "exit_condition": "生成不可变 AssumptionSet、证据链、CalculationResult 与 draft 版本",
+        "allowed_tools": ["calc.run", "calc.score", "calc.sensitivity"],
+        "required_slots": ["city", "category", "store_type", "area_sqm", "budget"],
+        "max_question_rounds": 0,
+        "max_tool_calls": 3
+      },
+      "REVIEWING": {
+        "entry_condition": "计算、评分、敏感性分析与证据链完成",
+        "exit_condition": "报告生成且数字一致性校验通过，版本置为 pending_confirm 等待用户确认",
+        "allowed_tools": ["report.generate"],
+        "required_slots": ["city", "category", "store_type", "area_sqm", "budget"],
+        "max_question_rounds": 0,
+        "max_tool_calls": 1
+      },
+      "CONFIRMED": {
+        "entry_condition": "用户在 REVIEWING 或版本确认接口显式 confirmed=true",
+        "exit_condition": "目标版本状态置为 confirmed，其它已确认版本自动归档为 archived",
+        "allowed_tools": ["version.confirm"],
+        "required_slots": ["city", "category", "store_type", "area_sqm", "budget"],
+        "max_question_rounds": 0,
+        "max_tool_calls": 1
+      },
+      "ARCHIVED": {
+        "entry_condition": "已确认版本被新版本替代，或用户显式确认归档",
+        "exit_condition": "版本状态置为 archived，历史版本与审计保留，可回退",
+        "allowed_tools": ["version.archive"],
+        "required_slots": ["city", "category", "store_type", "area_sqm", "budget"],
+        "max_question_rounds": 0,
+        "max_tool_calls": 1
+      }
+    },
+    "transitions": [
+      {"from": "START", "to": "COLLECTING", "condition": "workflow start / message"},
+      {"from": "COLLECTING", "to": "COLLECTING", "condition": "缺失槽位且 question_round < max_question_rounds：追问；达到上限后停止并返回待补充字段，不猜测计算"},
+      {"from": "COLLECTING", "to": "VALIDATING", "condition": "missing_slots 为空"},
+      {"from": "VALIDATING", "to": "COLLECTING", "condition": "Pydantic 校验失败或城市/品类/店型不受支持（不调用工具）"},
+      {"from": "VALIDATING", "to": "LOCATING", "condition": "校验通过"},
+      {"from": "LOCATING", "to": "ESTIMATING", "condition": "位置快照与位置指标证据就绪"},
+      {"from": "ESTIMATING", "to": "CALCULATING", "condition": "三档营收区间生成"},
+      {"from": "CALCULATING", "to": "REVIEWING", "condition": "版本 draft、证据链与 CalculationResult 落库"},
+      {"from": "REVIEWING", "to": "REVIEWING", "condition": "未确认：停在 REVIEWING，版本 pending_confirm，等待用户确认"},
+      {"from": "REVIEWING", "to": "CONFIRMED", "condition": "用户显式 confirmed=true"},
+      {"from": "CONFIRMED", "to": "CONFIRMED", "condition": "等待归档或新版本确认"},
+      {"from": "CONFIRMED", "to": "ARCHIVED", "condition": "用户确认归档，或新版本被确认后旧版本自动归档"},
+      {"from": "ARCHIVED", "to": "ARCHIVED", "condition": "历史只读保留；通过版本回退创建新版本恢复"}
+    ]
+  },
+  "finance": {
+    "operating_days_default": 30,
+    "rent_deposit_months": 2,
+    "working_capital_months_default": 3,
+    "working_capital_months_bounds": [1, 12],
+    "category_defaults": {
+      "tea": {"display_name": "茶饮", "avg_ticket": 18, "cogs_ratio": 0.36, "platform_fee_ratio": 0.06, "franchise_fee": 38000, "deposit": 10000, "equipment": 60000, "first_stock": 15000, "license_training": 5000, "opening_marketing": 10000, "transfer_fee": 0, "monthly_misc_base": 800, "monthly_management_fee_base": 300, "depreciation_years": 5},
+      "coffee": {"display_name": "咖啡", "avg_ticket": 26, "cogs_ratio": 0.34, "platform_fee_ratio": 0.08, "franchise_fee": 50000, "deposit": 15000, "equipment": 120000, "first_stock": 20000, "license_training": 8000, "opening_marketing": 15000, "transfer_fee": 0, "monthly_misc_base": 1000, "monthly_management_fee_base": 500, "depreciation_years": 5},
+      "fastfood": {"display_name": "快餐", "avg_ticket": 24, "cogs_ratio": 0.38, "platform_fee_ratio": 0.10, "franchise_fee": 40000, "deposit": 10000, "equipment": 70000, "first_stock": 18000, "license_training": 6000, "opening_marketing": 12000, "transfer_fee": 0, "monthly_misc_base": 900, "monthly_management_fee_base": 400, "depreciation_years": 5},
+      "bakery": {"display_name": "烘焙", "avg_ticket": 28, "cogs_ratio": 0.35, "platform_fee_ratio": 0.07, "franchise_fee": 45000, "deposit": 12000, "equipment": 90000, "first_stock": 16000, "license_training": 6000, "opening_marketing": 12000, "transfer_fee": 0, "monthly_misc_base": 900, "monthly_management_fee_base": 400, "depreciation_years": 5},
+      "hotpot": {"display_name": "火锅", "avg_ticket": 95, "cogs_ratio": 0.42, "platform_fee_ratio": 0.03, "franchise_fee": 80000, "deposit": 30000, "equipment": 180000, "first_stock": 40000, "license_training": 12000, "opening_marketing": 20000, "transfer_fee": 0, "monthly_misc_base": 2000, "monthly_management_fee_base": 1500, "depreciation_years": 5},
+      "snack": {"display_name": "小吃", "avg_ticket": 15, "cogs_ratio": 0.33, "platform_fee_ratio": 0.10, "franchise_fee": 25000, "deposit": 8000, "equipment": 35000, "first_stock": 10000, "license_training": 4000, "opening_marketing": 8000, "transfer_fee": 0, "monthly_misc_base": 600, "monthly_management_fee_base": 200, "depreciation_years": 5}
+    },
+    "store_type_defaults": {
+      "mall": {"display_name": "商场店", "decoration_per_sqm": 1800, "rent_per_sqm_default": 260, "property_fee_per_sqm": 25, "monthly_marketing": 3000, "staff_count": 3, "staff_wage": 4600, "utilities_per_sqm": 28, "utilities_min": 800},
+      "community": {"display_name": "社区店", "decoration_per_sqm": 1400, "rent_per_sqm_default": 140, "property_fee_per_sqm": 8, "monthly_marketing": 1500, "staff_count": 2, "staff_wage": 4400, "utilities_per_sqm": 22, "utilities_min": 500},
+      "street": {"display_name": "街边店", "decoration_per_sqm": 1600, "rent_per_sqm_default": 190, "property_fee_per_sqm": 12, "monthly_marketing": 2000, "staff_count": 2, "staff_wage": 4500, "utilities_per_sqm": 25, "utilities_min": 600}
+    }
+  },
+  "profile_adjustments": {
+    "experience": {
+      "first_timer": {"working_capital_months_add": 1, "score_threshold_add": 3, "report_focus": ["总投入与资金缺口", "回本周期", "现金流安全垫", "新手开店避坑清单"]},
+      "some": {"working_capital_months_add": 0, "score_threshold_add": 0, "report_focus": ["盈亏平衡单量", "位置与竞争诊断"]},
+      "experienced": {"working_capital_months_add": -1, "score_threshold_add": -2, "report_focus": ["营收上限（乐观情景）", "盈亏平衡单量", "点位差异", "租金敏感性与反事实"]}
+    },
+    "involvement": {
+      "full_time": {"staff_count_add": -1, "monthly_management_fee_add": 0, "report_focus": ["坪效与产能", "盈亏平衡单量"]},
+      "partial": {"staff_count_add": 0, "monthly_management_fee_add": 0, "report_focus": ["人工成本与现金流"]},
+      "investor": {"staff_count_add": 0, "monthly_management_fee_add": 1500, "report_focus": ["人工成本", "管理费/托管成本", "回报稳定性"]}
+    },
+    "risk_preference": {
+      "conservative": {"working_capital_months_add": 1, "report_focus": ["悲观情景", "最坏情况下现金流", "保守阈值"], "pessimistic_cashflow_required_for_recommend": true, "scenario_weights": {"optimistic": 0.15, "neutral": 0.45, "pessimistic": 0.40}},
+      "balanced": {"working_capital_months_add": 0, "report_focus": ["中性情景", "敏感性分析"], "pessimistic_cashflow_required_for_recommend": false, "scenario_weights": {"optimistic": 0.25, "neutral": 0.50, "pessimistic": 0.25}},
+      "aggressive": {"working_capital_months_add": -1, "report_focus": ["乐观情景", "上行空间"], "pessimistic_cashflow_required_for_recommend": false, "scenario_weights": {"optimistic": 0.40, "neutral": 0.40, "pessimistic": 0.20}}
+    }
+  },
+  "revenue_model": {
+    "base_daily_orders": {
+      "tea": {"mall": 225, "community": 155, "street": 180},
+      "coffee": {"mall": 140, "community": 90, "street": 110},
+      "fastfood": {"mall": 190, "community": 130, "street": 160},
+      "bakery": {"mall": 120, "community": 70, "street": 85},
+      "hotpot": {"mall": 55, "community": 35, "street": 42},
+      "snack": {"mall": 170, "community": 110, "street": 140}
+    },
+    "area": {
+      "reference_sqm": {"mall": 30, "community": 30, "street": 30},
+      "elasticity": {"mall": 0.35, "community": 0.30, "street": 0.30},
+      "min_factor": 0.80,
+      "max_factor": 1.25
+    },
+    "scenario_multipliers": {"optimistic": 1.18, "neutral": 1.0, "pessimistic": 0.80},
+    "location_factor": {
+      "weights": {"traffic": 0.28, "audience": 0.14, "consumption": 0.14, "reachability": 0.10, "competition": 0.22, "vitality": 0.12},
+      "bounds": [0.65, 1.35],
+      "traffic": {"min": 0.55, "max": 1.45},
+      "audience": {
+        "reference_tgi": 1.0,
+        "min": 0.75,
+        "max": 1.35,
+        "match_bonus": 0.03,
+        "target_keywords": {
+          "tea": ["18-30", "年轻"],
+          "coffee": ["18-30", "白领", "年轻"],
+          "fastfood": ["餐饮", "年轻", "家庭"],
+          "bakery": ["18-30", "年轻", "家庭"],
+          "hotpot": ["餐饮", "家庭", "朋友"],
+          "snack": ["18-30", "年轻", "餐饮"]
+        }
+      },
+      "consumption": {"reference_level": 5.0, "min": 0.80, "max": 1.25},
+      "reachability": {"reference_sqkm": 0.80, "min": 0.75, "max": 1.25},
+      "competition": {
+        "base_direct_pois": 4,
+        "direct_penalty_per_poi": 0.025,
+        "direct_floor": 0.65,
+        "direct_ceiling": 1.05,
+        "same_brand_penalty": 0.05,
+        "same_brand_floor": 0.85,
+        "demand_support_per_poi": 0.01,
+        "demand_support_max_uplift": 0.12,
+        "min": 0.60,
+        "max": 1.20,
+        "direct_competitor_categories": {
+          "tea": ["tea"], "coffee": ["coffee"], "fastfood": ["fastfood"],
+          "bakery": ["bakery"], "hotpot": ["hotpot"], "snack": ["snack"]
+        },
+        "demand_support_categories": {
+          "tea": ["coffee", "bakery", "snack"],
+          "coffee": ["bakery", "tea", "snack"],
+          "fastfood": ["tea", "coffee", "snack"],
+          "bakery": ["coffee", "tea"],
+          "hotpot": ["tea", "snack", "coffee"],
+          "snack": ["tea", "fastfood"]
+        }
+      },
+      "vitality": {
+        "heatmap_weight": 0.7,
+        "vehicle_weight": 0.3,
+        "heatmap_min_factor": 0.80,
+        "heatmap_max_factor": 1.15,
+        "vehicle_reference_index": 1446230.0,
+        "vehicle_min": 0.70,
+        "vehicle_max": 1.30
+      }
+    }
+  },
+  "scoring": {
+    "weights": {"traffic": 0.22, "competition": 0.18, "consumption": 0.14, "reachability": 0.10, "audience": 0.16, "financial": 0.20},
+    "ranges": {
+      "traffic": {"zero_at": 0.40, "full_at": 1.40},
+      "competition": {"zero_at": 0.50, "full_at": 1.20},
+      "consumption": {"zero_at": 0.70, "full_at": 1.25},
+      "reachability": {"zero_at": 0.50, "full_at": 1.30},
+      "audience": {"zero_at": 0.60, "full_at": 1.30}
+    },
+    "financial": {
+      "payback_full_at_months": 12.0,
+      "payback_zero_at_months": 48.0,
+      "budget_gap_penalty": 25.0,
+      "negative_cashflow_score": 0.0
+    },
+    "verdict_thresholds": {
+      "conservative": {"recommended": 75, "cautious": 60, "payback_months_max": 24},
+      "balanced": {"recommended": 70, "cautious": 55, "payback_months_max": 30},
+      "aggressive": {"recommended": 65, "cautious": 50, "payback_months_max": 36}
+    },
+    "verdict_labels": {
+      "recommended": "可优先考虑（仍需实地核验）",
+      "cautious": "需谨慎评估",
+      "not_recommended": "当前假设下不建议"
+    }
+  },
+  "sensitivity": {
+    "perturbations": [
+      {"key": "daily_orders_minus_10", "label": "日均单量 -10%", "parameter": "daily_orders", "factor": 0.90},
+      {"key": "daily_orders_minus_20", "label": "日均单量 -20%", "parameter": "daily_orders", "factor": 0.80},
+      {"key": "avg_ticket_minus_5", "label": "客单价 -5%", "parameter": "avg_ticket", "factor": 0.95},
+      {"key": "avg_ticket_minus_10", "label": "客单价 -10%", "parameter": "avg_ticket", "factor": 0.90},
+      {"key": "rent_plus_10", "label": "租金 +10%", "parameter": "monthly_rent", "factor": 1.10},
+      {"key": "cogs_plus_3pct", "label": "食材成本率 +3pct", "parameter": "cogs_ratio", "delta": 0.03},
+      {"key": "labor_plus_10", "label": "人工 +10%", "parameter": "monthly_labor", "factor": 1.10}
+    ],
+    "counterfactual": {
+      "key": "competition_density_down",
+      "label": "直接竞品数量减少 1 家（竞争密度下降）",
+      "direct_competitor_delta": -1
+    }
+  }
+}
